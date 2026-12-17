@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { Severity } from '../../domain';
 
 const LABELS: Record<Severity, string> = { ok: 'OK', warning: 'Warning', critical: 'Critical' };
@@ -6,7 +6,6 @@ const LABELS: Record<Severity, string> = { ok: 'OK', warning: 'Warning', critica
 /** Severity as colour and text (never colour alone). */
 @Component({
   selector: 'app-severity-badge',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `{{ label() }}`,
   host: {
     class: 'severity-badge',

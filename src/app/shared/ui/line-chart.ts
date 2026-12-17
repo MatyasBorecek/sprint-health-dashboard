@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  input,
-  signal,
-  viewChildren,
-} from '@angular/core';
+import { Component, ElementRef, computed, input, signal, viewChildren } from '@angular/core';
 
 export interface LineChartPoint {
   readonly label: string;
@@ -87,7 +79,6 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-line-chart',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './line-chart.html',
   styleUrl: './line-chart.scss',
 })

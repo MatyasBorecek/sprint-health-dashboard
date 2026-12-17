@@ -1,6 +1,6 @@
 # 0006 — Angular 21 instead of 22 for now
 
-- Status: Accepted
+- Status: Superseded by 0009
 - Date: 2026-12-17
 
 ## Context

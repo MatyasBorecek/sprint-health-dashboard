@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
-  ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
@@ -22,7 +21,6 @@ interface Status {
 /** Stored imports with delete, and "clear all data" behind an inline confirmation. */
 @Component({
   selector: 'app-stored-imports',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, DatePipe],
   templateUrl: './stored-imports.html',
   styleUrl: './stored-imports.scss',

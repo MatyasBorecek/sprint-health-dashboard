@@ -188,7 +188,7 @@ emits `cleared`), since the stored rules may already have equalled the defaults 
 
 | Topic            | Choice                                                                                    |
 | ---------------- | ----------------------------------------------------------------------------------------- |
-| Components       | Standalone, `OnPush`, `input()`/`output()`, native control flow                           |
+| Components       | Standalone, `OnPush` (both defaults), `input()`/`output()`, native control flow           |
 | Change detection | Zoneless (`provideZonelessChangeDetection`) — signals drive rendering                     |
 | State            | Signals in stores; `computed()` for derived data; `resource()` for async IDB reads        |
 | RxJS             | At the edges only: form `valueChanges` → `debounceTime` → `toSignal`; file reading        |

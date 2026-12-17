@@ -35,4 +35,4 @@ files. Shared contracts (`domain/model`) are changed first, by the main session,
 ## MCP
 
 `.mcp.json` registers the Angular CLI MCP server (`get_best_practices`, `search_documentation`,
-`find_examples`). Prefer it over memory for Angular 21 APIs.
+`find_examples`). Prefer it over memory for Angular 22 APIs.

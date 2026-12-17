@@ -1,6 +1,5 @@
 import {
   afterNextRender,
-  ChangeDetectionStrategy,
   Component,
   effect,
   ElementRef,
@@ -31,7 +30,6 @@ interface Status {
 /** Edits the health rules; every report (sprint, ticket, trends) is computed with the saved ones. */
 @Component({
   selector: 'app-rule-settings',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, SeverityBadge],
   templateUrl: './rule-settings.html',
   styleUrl: './rule-settings.scss',
