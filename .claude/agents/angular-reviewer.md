@@ -18,7 +18,7 @@ Steps:
    - zoneless/signal mistakes (state in plain fields, `effect` used to derive state, manual `subscribe`);
    - missing specs for new logic;
    - accessibility (labels, table headers, colour-only severity, focus after navigation);
-   - convention drift (decorators instead of `input()`, ngClass, constructor injection, `standalone: true`).
+   - convention drift (decorators instead of `input()`, ngClass, constructor injection, `standalone: true`, an explicit `changeDetection`).
 4. Verify each finding against the code before reporting it. No style nits Prettier would fix.
 
 Report: findings ranked by severity, each `path:line — problem — why it matters — suggested fix`. Say

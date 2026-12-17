@@ -14,3 +14,5 @@ paths:
 - One behaviour per `it`, named as a sentence about behaviour. Assert on results, not on implementation calls.
 - Cover boundaries: empty input, threshold edges (n-1, n, n+1), malformed rows, case-insensitivity.
 - Don't delete or loosen a failing assertion to get green; fix the code or explain why the spec was wrong.
+- Browser-only behaviour (real layout and contrast, the Worker, real IndexedDB) goes in `*.browser.spec.ts`, run
+  with `npm run test:browser` (ADR 0009). It is not part of `verify` and not counted in coverage.

@@ -5,7 +5,7 @@ agent session. Take the first unchecked slice, keep it to its scope, tick it in 
 
 ## M0 — Foundation ✅
 
-- [x] Angular 21 workspace: standalone, zoneless, strict, Vitest, angular-eslint, Prettier
+- [x] Angular 21 workspace: standalone, zoneless, strict, Vitest, angular-eslint, Prettier (upgraded to 22, ADR 0010)
 - [x] Domain contracts (`src/app/domain/model`)
 - [x] Import: Jira JSON + CSV parsers, synthetic fixtures, `public/samples`
 - [x] Domain: health checks v1, report builder, trends builder
@@ -48,7 +48,7 @@ The walking skeleton (M0) already has a basic version of every screen; the slice
 ## M5 — Quality
 
 - [x] Component tests for each screen (TestBed, zoneless)
-- [x] Coverage threshold for `domain/` and `import/` (≥ 90 %)
+- [x] Coverage gate on all of `src/app` (statements/functions/lines ≥ 95 %, branches ≥ 90 %)
 - [x] axe pass (jsdom, page-level)
 - [x] Live keyboard walkthrough: import → sprint → ticket → trends (chart arrows, Home/End); fixed focus
       on a page heading that renders after its data loads

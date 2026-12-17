@@ -1,7 +1,7 @@
 # Architecture
 
 Sprint Health Dashboard is a browser-only Angular app. It reads a Jira export (JSON or CSV), keeps it in
-IndexedDB and shows the patterns we watch every sprint: stories that entered the sprint unapproved, bugs by
+IndexedDB and shows the patterns that come up every sprint: stories that entered the sprint unapproved, bugs by
 root-cause label, test debt, carry-over and unestimated work. There is no backend and nothing leaves the browser.
 
 ## Goals and non-goals
@@ -192,16 +192,16 @@ shell shows in a dismissible `role="alert"` banner at the top of `<main>`.
 
 ## Angular choices
 
-| Topic            | Choice                                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------- |
-| Components       | Standalone, `OnPush` (both defaults), `input()`/`output()`, native control flow           |
-| Change detection | Zoneless (`provideZonelessChangeDetection`) — signals drive rendering                     |
-| State            | Signals in stores; `computed()` for derived data; `resource()` for async IDB reads        |
-| RxJS             | At the edges only: form `valueChanges` → `debounceTime` → `toSignal`; file reading        |
-| Forms            | Reactive forms (typed) for import + rule settings                                         |
-| Tests            | Vitest via `@angular/build:unit-test`; pure code tested without TestBed; `fake-indexeddb` |
-| Browser tests    | Same runner in headless Chromium (Playwright) for `*.browser.spec.ts`, ADR 0009           |
-| Lint             | angular-eslint (+ template a11y rules), Prettier, architecture guard                      |
+| Topic            | Choice                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| Components       | Standalone, `OnPush` (both defaults), `input()`/`output()`, native control flow            |
+| Change detection | Zoneless (the default since Angular 21: no zone.js, no provider) — signals drive rendering |
+| State            | Signals in stores; `computed()` for derived data; `resource()` for async IDB reads         |
+| RxJS             | At the edges only: form `valueChanges` → `debounceTime` → `toSignal`; file reading         |
+| Forms            | Reactive forms (typed) for import + rule settings                                          |
+| Tests            | Vitest via `@angular/build:unit-test`; pure code tested without TestBed; `fake-indexeddb`  |
+| Browser tests    | Same runner in headless Chromium (Playwright) for `*.browser.spec.ts`, ADR 0009            |
+| Lint             | angular-eslint (+ template a11y rules), Prettier, architecture guard                       |
 
 ADRs with the reasoning: [`docs/adr`](adr).
 
@@ -269,7 +269,7 @@ flowchart LR
   A --> T[Writes / runs Vitest specs]
   A -->|Stop hook| G{architecture guard}
   G -- violation --> A
-  G -- ok --> V[npm run verify<br/>arch · lint · tests · build]
+  G -- ok --> V[npm run verify<br/>arch · format · types · lint · tests · build]
   V --> CI[GitHub Actions: same verify]
 ```
 

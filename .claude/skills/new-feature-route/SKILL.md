@@ -13,7 +13,7 @@ description: Add a new lazy-loaded screen (feature) to the app — folder, compo
    `src/app/shared/ui/` (inputs/outputs only), never imported from another feature.
 3. **Route** — in `src/app/app.routes.ts`:
    `{ path: '...', title: '... · Sprint Health', loadComponent: () => import('./features/<name>/<name>-page').then(m => m.<Name>Page) }`.
-   Add a nav link in `src/app/core/shell` if it is top-level.
+   Add a nav link in `src/app/core/layout/shell.html` if it is top-level.
 4. **A11y** — one `<h1>` per page, labelled controls, `<th scope>` in tables, severity as text not only colour.
 5. **Spec** — `<name>-page.spec.ts`: TestBed with the store faked via `{ provide: X, useValue: ... }`,
    renders the key state, `await fixture.whenStable()`.

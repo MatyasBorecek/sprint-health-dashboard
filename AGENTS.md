@@ -11,16 +11,16 @@ Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Why: [`docs/adr`](
 
 ## Commands
 
-| Task                   | Command                                                              |
-| ---------------------- | -------------------------------------------------------------------- |
-| Dev server             | `npm start` → http://localhost:4200                                  |
-| All tests once         | `npm run test:ci`                                                    |
-| Tests for one area     | `npx ng test --watch=false --include "src/app/domain/**/*.spec.ts"`  |
-| Lint                   | `npm run lint`                                                       |
-| Layer rules            | `npm run check:arch`                                                 |
-| Types (app + specs)    | `npm run typecheck`                                                  |
-| Browser tests          | `npm run test:browser` (once before: `npm run test:browser:install`) |
-| **Definition of done** | `npm run verify` (arch → lint → tests → build), must be green        |
+| Task                   | Command                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| Dev server             | `npm start` → http://localhost:4200                                               |
+| All tests once         | `npm run test:ci`                                                                 |
+| Tests for one area     | `npx ng test --watch=false --include "src/app/domain/**/*.spec.ts"`               |
+| Lint                   | `npm run lint`                                                                    |
+| Layer rules            | `npm run check:arch`                                                              |
+| Types (app + specs)    | `npm run typecheck`                                                               |
+| Browser tests          | `npm run test:browser` (once before: `npm run test:browser:install`)              |
+| **Definition of done** | `npm run verify` (arch → format → types → lint → tests + coverage → build), green |
 
 ## Map
 
@@ -30,7 +30,7 @@ src/app/
   import/        pure TS: Jira JSON/CSV → Issue[] (papaparse)
   data-access/   IndexedDB (idb) repositories, signal stores, CLOCK / ID_GENERATOR tokens
   shared/ui/     presentational components (input/output only)
-  core/          app shell, error handling
+  core/          app shell, error handling, `/` redirect, resource helpers
   features/      import/ sprint/ ticket/ trends/ — one lazy route each
 src/testing/     anIssue() builder, Jira fixtures — for *.spec.ts only
 public/samples/  sample Jira exports for "load sample data"
