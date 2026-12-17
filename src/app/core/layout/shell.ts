@@ -13,6 +13,13 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { distinctUntilChanged, filter, map, skip } from 'rxjs';
 import { SnapshotStore } from '../../data-access';
 
+/**
+ * Scrolling is the router's job (`withInMemoryScrolling`: top on a new page, the old position on
+ * back/forward, the anchor for a fragment). Moving focus must not scroll as well, or a heading that
+ * renders late would jump away from a restored position.
+ */
+const NO_SCROLL: FocusOptions = { preventScroll: true };
+
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -51,17 +58,17 @@ export class Shell {
     const main = this.main().nativeElement;
     const h1 = main.querySelector<HTMLElement>('h1[tabindex]');
     if (h1) {
-      h1.focus();
+      h1.focus(NO_SCROLL);
       return;
     }
-    main.focus();
+    main.focus(NO_SCROLL);
     // Pages that load data async (sprint, ticket, trends) render their h1 later: move focus on to it
     // then, unless the user has already moved focus somewhere else.
     this.lateHeading = new MutationObserver(() => {
       const late = main.querySelector<HTMLElement>('h1[tabindex]');
       if (!late) return;
       this.stopWaitingForHeading();
-      if (main.ownerDocument.activeElement === main) late.focus();
+      if (main.ownerDocument.activeElement === main) late.focus(NO_SCROLL);
     });
     this.lateHeading.observe(main, { childList: true, subtree: true });
   }
