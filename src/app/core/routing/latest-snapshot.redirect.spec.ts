@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ErrorHandler } from '@angular/core';
+import { Component, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -9,7 +9,6 @@ import { SnapshotMeta } from '../../domain';
 import { latestSnapshotRedirect } from './latest-snapshot.redirect';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '',
 })
 class Page {}

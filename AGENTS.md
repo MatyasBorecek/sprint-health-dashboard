@@ -4,7 +4,7 @@ Guide for AI coding agents (and humans) working in this repo. Keep it short: det
 
 ## What this is
 
-Browser-only Angular 21 app: import a Jira export (JSON/CSV) → IndexedDB → sprint health checks (unapproved
+Browser-only Angular 22 app: import a Jira export (JSON/CSV) → IndexedDB → sprint health checks (unapproved
 stories, bug root causes, test debt, carry-over, unestimated work) and trends across imports. No backend.
 Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Why: [`docs/adr`](docs/adr). Next work:
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
@@ -50,7 +50,8 @@ scripts/         check-architecture.mjs, Claude Code hooks
 
 ## Angular conventions
 
-- Standalone only; never write `standalone: true` (default). `ChangeDetectionStrategy.OnPush` everywhere.
+- Standalone only; never write `standalone: true` or `changeDetection` (OnPush is the default; lint rejects
+  `Eager` and a redundant `OnPush`).
 - Zoneless: state in signals; derived state via `computed()`; async reads via `resource()`.
 - `input()`, `output()`, `model()`, `viewChild()` — no decorators. Host bindings in `host: {}`.
 - `inject()` — no constructor injection. Services `providedIn: 'root'` unless scoped to a route.

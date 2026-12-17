@@ -1,12 +1,5 @@
 import { formatDate } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  LOCALE_ID,
-  computed,
-  inject,
-  resource,
-} from '@angular/core';
+import { Component, LOCALE_ID, computed, inject, resource } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -39,7 +32,6 @@ function sameRange(a: TrendRange, b: TrendRange): boolean {
 
 @Component({
   selector: 'app-trends-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LineChart, ReactiveFormsModule, RouterLink],
   templateUrl: './trends-page.html',
   styleUrl: './trends-page.scss',

@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -26,7 +25,6 @@ const NO_CANDIDATES: FieldCandidates = { storyPoints: [], sprint: [] };
 
 @Component({
   selector: 'app-import-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, FileDrop, StoredImports, RuleSettings],
   templateUrl: './import-page.html',
   styleUrl: './import-page.scss',

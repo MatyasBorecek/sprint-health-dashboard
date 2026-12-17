@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -44,7 +43,6 @@ const SEVERITY_LABELS: Record<Severity, string> = {
 
 @Component({
   selector: 'app-sprint-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, ReactiveFormsModule, RouterLink, SeverityBadge, BarChart],
   templateUrl: './sprint-page.html',
   styleUrl: './sprint-page.scss',

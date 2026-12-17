@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { Subject, switchMap } from 'rxjs';
 import { readAsText } from './read-file';
@@ -9,7 +9,6 @@ import { readAsText } from './read-file';
  */
 @Component({
   selector: 'app-file-drop',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <label for="export-file">Jira export (.json or .csv)</label>
     <input

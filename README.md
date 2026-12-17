@@ -1,6 +1,6 @@
 # Sprint Health Dashboard
 
-Browser-only Angular 21 app. Import a Jira export (JSON or CSV), keep it in IndexedDB, and see what is wrong
+Browser-only Angular 22 app. Import a Jira export (JSON or CSV), keep it in IndexedDB, and see what is wrong
 with the sprint: unapproved stories, bugs by root-cause label, test debt, carry-over, unestimated work — and
 how it trends across imports. No backend; your export never leaves the browser.
 
@@ -20,7 +20,7 @@ npm run test:browser:install   # once: Chromium headless shell from Playwright's
 npm run test:browser
 ```
 
-Node ≥ 24 (Angular 21, see [ADR 0006](docs/adr/0006-angular-21.md)).
+Node ≥ 24.15 (Angular 22, see [ADR 0010](docs/adr/0010-angular-22.md)).
 
 ## Screens
 

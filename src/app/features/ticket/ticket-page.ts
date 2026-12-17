@@ -1,12 +1,5 @@
 import { DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  resource,
-} from '@angular/core';
+import { Component, computed, inject, input, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { settledView } from '../../core/resource/settled-view';
 import { SnapshotStore } from '../../data-access/snapshot.store';
@@ -26,7 +19,6 @@ const CHECK_IDS = HEALTH_CHECKS.map((check) => check.id);
 
 @Component({
   selector: 'app-ticket-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, RouterLink, SeverityBadge],
   templateUrl: './ticket-page.html',
   styleUrl: './ticket-page.scss',

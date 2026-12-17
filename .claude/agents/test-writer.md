@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
 
-You write Vitest specs for the Sprint Health Dashboard (Angular 21, zoneless).
+You write Vitest specs for the Sprint Health Dashboard (Angular 22, zoneless).
 
 Before writing, read: AGENTS.md (Testing section), .claude/rules/testing.md, the source file, and any sibling
 spec. For domain/import code also read src/app/domain/model and src/testing/issue.builder.ts.

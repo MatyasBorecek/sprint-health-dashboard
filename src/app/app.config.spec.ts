@@ -1,11 +1,5 @@
 import { Location, ViewportScroller } from '@angular/common';
-import {
-  ApplicationRef,
-  ChangeDetectionStrategy,
-  Component,
-  ErrorHandler,
-  signal,
-} from '@angular/core';
+import { ApplicationRef, Component, ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, Routes } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,20 +11,17 @@ import { buildHealthReport, DEFAULT_HEALTH_CONFIG, ImportSnapshot } from './doma
 import { SprintPage } from './features/sprint/sprint-page';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<h1 tabindex="-1">Page A</h1>',
 })
 class PageA {}
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<h1 tabindex="-1">Page B</h1>',
 })
 class PageB {}
 
 /** A page whose heading (and content) renders only after its data has loaded. */
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (loaded()) {
     <h1 tabindex="-1">Late page</h1>
   }`,
@@ -42,7 +33,6 @@ class LatePage {
 
 /** A page whose template throws while it renders. */
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<h1 tabindex="-1">Broken</h1><p>{{ explode() }}</p>',
 })
 class BrokenPage {
@@ -53,7 +43,6 @@ class BrokenPage {
 
 /** A page whose button handler throws. */
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<h1 tabindex="-1">Clicky</h1><button type="button" (click)="fail()">Go</button>',
 })
 class ClickyPage {

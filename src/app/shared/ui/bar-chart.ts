@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 export interface BarDatum {
   readonly label: string;
@@ -28,7 +28,6 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-bar-chart',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bar-chart.html',
   styleUrl: './bar-chart.scss',
 })

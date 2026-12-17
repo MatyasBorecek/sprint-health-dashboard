@@ -6,9 +6,9 @@ description: Add a new lazy-loaded screen (feature) to the app — folder, compo
 # New feature route
 
 1. **Folder** — `src/app/features/<name>/`. Entry component `<name>-page.ts` (+ `.html`/`.scss` if large).
-   Generate with `npx ng generate component features/<name>/<name>-page --change-detection OnPush`
+   Generate with `npx ng generate component features/<name>/<name>-page`
    then trim the boilerplate.
-2. **Component** — OnPush, `inject()` the store(s) from `data-access`, route params as `input()` /
+2. **Component** — no `changeDetection` (OnPush is the default), `inject()` the store(s) from `data-access`, route params as `input()` /
    `input.required()` (the router binds them). Derived view state with `computed()`. Dumb pieces go to
    `src/app/shared/ui/` (inputs/outputs only), never imported from another feature.
 3. **Route** — in `src/app/app.routes.ts`:

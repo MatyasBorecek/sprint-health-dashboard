@@ -12,7 +12,7 @@ paths:
 
 ## Components
 
-- Standalone (never write `standalone: true`), `changeDetection: ChangeDetectionStrategy.OnPush`.
+- Standalone and OnPush are the defaults: never write `standalone: true` or `changeDetection` (lint enforces it).
 - `input()` / `input.required()`, `output()`, `model()`, `viewChild()`; host bindings in `host: {}`.
 - `inject()` only. Inline template for < ~30 lines, else `name.html` next to `name.ts`.
 - Smart components live in `features/<name>/` and talk to stores; `shared/ui` components are dumb:

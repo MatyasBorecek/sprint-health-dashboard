@@ -57,5 +57,5 @@ The walking skeleton (M0) already has a basic version of every screen; the slice
 
 ## Later
 
-See "Ideas parked for later" in [`BRAINSTORM.md`](BRAINSTORM.md). Also: `ng update` to Angular 22 once the
-local Node is ≥ 24.15.
+See "Ideas parked for later" in [`BRAINSTORM.md`](BRAINSTORM.md). Also: `ng update` to Angular 23 once it is stable
+(recipe in [ADR 0010](adr/0010-angular-22.md)).

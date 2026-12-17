@@ -19,7 +19,11 @@ module.exports = defineConfig([
       parserOptions: { projectService: true, tsconfigRootDir: __dirname },
     },
     rules: {
-      '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+      // OnPush is the default since Angular 22: no Eager components, no redundant OnPush.
+      '@angular-eslint/prefer-on-push-component-change-detection': [
+        'error',
+        { allowExplicitOnPush: false },
+      ],
       '@angular-eslint/prefer-signals': 'error',
       '@angular-eslint/prefer-output-readonly': 'error',
       '@angular-eslint/no-uncalled-signals': 'error',

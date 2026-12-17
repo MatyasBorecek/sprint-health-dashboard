@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -16,7 +16,6 @@ import {
 import { TicketPage } from './ticket-page';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: 'sprint',
 })
 class SprintStub {}
