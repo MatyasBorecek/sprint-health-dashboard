@@ -1,76 +1,102 @@
-import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
+import { formatDate } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  LOCALE_ID,
+  computed,
+  inject,
+  resource,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TrendSeries } from '../../domain';
+import { distinctUntilChanged, map } from 'rxjs';
 import { SnapshotStore } from '../../data-access';
+import {
+  TrendRange,
+  filterTrendRange,
+  groupTrends,
+  isTrendRangeValid,
+  trendSnapshots,
+} from '../../domain';
+import { LineChart } from '../../shared/ui';
 
-const WIDTH = 240;
-const HEIGHT = 80;
-const PAD = 8;
-
-interface ChartSeries {
-  readonly key: string;
-  readonly metric: string;
-  readonly series: TrendSeries;
-  readonly path: string;
-  readonly dots: readonly { readonly x: number; readonly y: number }[];
-  readonly label: string;
+interface RangeValue {
+  /** Snapshot id; '' = earliest import. */
+  readonly from: string;
+  /** Snapshot id; '' = latest import. */
+  readonly to: string;
 }
 
-interface CheckGroup {
-  readonly checkId: string;
-  readonly charts: readonly ChartSeries[];
+function toRange({ from, to }: RangeValue): TrendRange {
+  return { from: from || null, to: to || null };
 }
 
-function toChart(series: TrendSeries): ChartSeries {
-  const values = series.points.map((p) => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const n = series.points.length;
-  const dots = series.points.map((p, i) => ({
-    x: n === 1 ? WIDTH / 2 : PAD + (i * (WIDTH - 2 * PAD)) / (n - 1),
-    y: HEIGHT - PAD - ((p.value - min) * (HEIGHT - 2 * PAD)) / span,
-  }));
-  const first = series.points[0];
-  const last = series.points[n - 1];
-  return {
-    key: `${series.checkId}/${series.metric}`,
-    metric: series.metric,
-    series,
-    path: dots.map((d, i) => `${i === 0 ? 'M' : 'L'}${d.x.toFixed(1)},${d.y.toFixed(1)}`).join(' '),
-    dots,
-    label: `${series.checkId} ${series.metric}: from ${first.value} (${first.label}) to ${last.value} (${last.label}), ${n} imports`,
-  };
+function sameRange(a: TrendRange, b: TrendRange): boolean {
+  return a.from === b.from && a.to === b.to;
 }
 
 @Component({
   selector: 'app-trends-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [LineChart, ReactiveFormsModule, RouterLink],
   templateUrl: './trends-page.html',
   styleUrl: './trends-page.scss',
 })
 export class TrendsPage {
   private readonly store = inject(SnapshotStore);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly locale = inject(LOCALE_ID);
 
-  protected readonly width = WIDTH;
-  protected readonly height = HEIGHT;
   protected readonly trends = resource({ loader: () => this.store.loadTrends() });
 
-  protected readonly groups = computed<CheckGroup[]>(() => {
-    const byCheck = new Map<string, ChartSeries[]>();
-    for (const s of this.trends.value() ?? []) {
-      if (s.points.length === 0) {
-        continue;
-      }
-      const list = byCheck.get(s.checkId) ?? [];
-      list.push(toChart(s));
-      byCheck.set(s.checkId, list);
-    }
-    return [...byCheck].map(([checkId, charts]) => ({ checkId, charts }));
-  });
+  /**
+   * "Sprint 42 (12/17/26, 6:58 PM)": the same sprint is often imported more than once, so the
+   * import time tells points, rows and options apart.
+   */
+  private importName(label: string, importedAt: string): string {
+    return `${label} (${formatDate(importedAt, 'short', this.locale)})`;
+  }
 
-  protected readonly importCount = computed(() =>
-    Math.max(0, ...(this.trends.value() ?? []).map((s) => s.points.length)),
+  /** Every import in the data, oldest first: the range picker's options. */
+  protected readonly snapshots = computed(() =>
+    trendSnapshots(this.trends.value() ?? []).map((s) => ({
+      ...s,
+      name: this.importName(s.label, s.importedAt),
+    })),
+  );
+  protected readonly importCount = computed(() => this.snapshots().length);
+
+  protected readonly rangeForm = this.fb.group({ from: '', to: '' });
+
+  private readonly range = toSignal(
+    this.rangeForm.valueChanges.pipe(
+      map(() => toRange(this.rangeForm.getRawValue())),
+      distinctUntilChanged(sameRange),
+    ),
+    { initialValue: toRange(this.rangeForm.getRawValue()) },
+  );
+
+  /** Derived from the data too, so it stays right if the imports change under a chosen range. */
+  protected readonly rangeInvalid = computed(
+    () => !isTrendRangeValid(this.snapshots(), this.range()),
+  );
+  protected readonly rangeErrorId = computed(() => (this.rangeInvalid() ? 'range-error' : null));
+
+  /** Invalid range → no groups (filterTrendRange returns nothing). */
+  protected readonly groups = computed(() =>
+    groupTrends(filterTrendRange(this.trends.value() ?? [], this.range())).map((group) => ({
+      ...group,
+      charts: group.charts.map((chart) => ({
+        key: chart.key,
+        label: chart.label,
+        title: `${group.title}: ${chart.label}`,
+        points: chart.series.points.map((p) => ({
+          snapshotId: p.snapshotId,
+          label: this.importName(p.label, p.importedAt),
+          value: p.value,
+        })),
+      })),
+    })),
   );
 }

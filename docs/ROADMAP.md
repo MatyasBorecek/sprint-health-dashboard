@@ -41,8 +41,8 @@ The walking skeleton (M0) already has a basic version of every screen; the slice
 
 ## M4 — Trends
 
-- [ ] Snapshot range picker
-- [ ] SVG line chart per check metric (shared/ui, no chart library)
+- [x] Snapshot range picker
+- [x] SVG line chart per check metric (shared/ui, no chart library)
 - [x] Table fallback for every chart (a11y)
 
 ## M5 — Quality
