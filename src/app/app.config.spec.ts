@@ -40,6 +40,28 @@ class LatePage {
   protected readonly loaded = LatePage.loaded;
 }
 
+/** A page whose template throws while it renders. */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Broken</h1><p>{{ explode() }}</p>',
+})
+class BrokenPage {
+  protected explode(): string {
+    throw new Error('render failed');
+  }
+}
+
+/** A page whose button handler throws. */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Clicky</h1><button type="button" (click)="fail()">Go</button>',
+})
+class ClickyPage {
+  protected fail(): void {
+    throw new Error('click failed');
+  }
+}
+
 /** Records what the router asks the viewport to do (jsdom cannot scroll). */
 class FakeScroller {
   readonly calls: string[] = [];
@@ -66,6 +88,8 @@ const PAGES: Routes = [
   { path: 'a', component: PageA },
   { path: 'b', component: PageB },
   { path: 'late', component: LatePage },
+  { path: 'broken', component: BrokenPage },
+  { path: 'clicky', component: ClickyPage },
 ];
 
 const snapshot: ImportSnapshot = {
@@ -89,9 +113,11 @@ const storeStub = () => ({
 });
 
 /** Boots the real App with the real app config, so router features run as in the browser. */
-async function bootApp(pages: Routes = PAGES, start = 'a') {
+async function bootApp(pages: Routes = PAGES, start = 'a', rethrowApplicationErrors = true) {
   const scroller = new FakeScroller();
   TestBed.configureTestingModule({
+    // Off for the error specs: the app's own ErrorHandler must see the error, not the test runner.
+    rethrowApplicationErrors,
     providers: [
       ...appConfig.providers,
       { provide: ViewportScroller, useValue: scroller },
@@ -180,15 +206,53 @@ describe('appConfig', () => {
     await vi.waitFor(() => expect(scroller.calls).toEqual(['anchor notes']));
   });
 
-  it('shows an uncaught error in the shell alert', async () => {
-    const { appRef } = await bootApp();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  describe('uncaught errors', () => {
+    const alertText = () => document.querySelector('app-root [role="alert"]')?.textContent;
 
-    TestBed.inject(ErrorHandler).handleError(new Error('boom'));
-    await appRef.whenStable();
+    async function bootAndCatch() {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      return { ...(await bootApp(PAGES, 'a', false)), logged };
+    }
 
-    expect(document.querySelector('app-root [role="alert"]')?.textContent).toContain(
-      'Something went wrong',
-    );
+    it('shows an error passed to the ErrorHandler in the shell alert', async () => {
+      const { appRef } = await bootAndCatch();
+
+      TestBed.inject(ErrorHandler).handleError(new Error('boom'));
+      await appRef.whenStable();
+
+      expect(alertText()).toContain('Something went wrong');
+    });
+
+    it('shows an error thrown while a routed page renders', async () => {
+      const { router, appRef, logged } = await bootAndCatch();
+
+      await router.navigateByUrl('/broken');
+      await appRef.whenStable();
+
+      expect(alertText()).toContain('Something went wrong');
+      expect(logged).toHaveBeenCalledWith(expect.objectContaining({ message: 'render failed' }));
+    });
+
+    it('shows an error thrown by a click handler', async () => {
+      const { go, appRef, logged } = await bootAndCatch();
+      await go('/clicky');
+
+      document.querySelector<HTMLButtonElement>('app-root main button')!.click();
+      await appRef.whenStable();
+
+      expect(alertText()).toContain('Something went wrong');
+      expect(logged).toHaveBeenCalledWith(expect.objectContaining({ message: 'click failed' }));
+    });
+
+    it('shows an error that reaches the window outside Angular', async () => {
+      const { appRef, logged } = await bootAndCatch();
+      const error = new Error('stray failure');
+
+      window.dispatchEvent(new ErrorEvent('error', { error, message: error.message }));
+      await appRef.whenStable();
+
+      expect(alertText()).toContain('Something went wrong');
+      expect(logged).toHaveBeenCalledWith(error);
+    });
   });
 });

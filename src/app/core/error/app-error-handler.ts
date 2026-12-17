@@ -1,4 +1,4 @@
-import { ErrorHandler, Injectable, signal, untracked } from '@angular/core';
+import { ErrorHandler, inject, Injectable, Injector, PendingTasks, signal } from '@angular/core';
 
 /** Generic on purpose: an error's own text can quote the user's Jira data or internals. */
 export const UNEXPECTED_ERROR_MESSAGE =
@@ -13,14 +13,23 @@ export const UNEXPECTED_ERROR_MESSAGE =
 @Injectable({ providedIn: 'root' })
 export class AppErrorHandler implements ErrorHandler {
   private readonly message = signal<string | null>(null);
+  /** PendingTasks itself depends on ErrorHandler, so it is looked up on first use. */
+  private readonly injector = inject(Injector);
 
   /** The message for the last unexpected error, or null once the user has dismissed it. */
   readonly lastMessage = this.message.asReadonly();
 
   handleError(error: unknown): void {
     console.error(error);
-    // May be called from inside a reactive context (an effect or a template that threw).
-    untracked(() => this.message.set(UNEXPECTED_ERROR_MESSAGE));
+    // Set after the current call stack: an error thrown while rendering aborts that change
+    // detection pass, and a signal written during it schedules no new one, so the alert would not
+    // render. A microtask also runs outside any reactive context the error came from. The pending
+    // task keeps the app unstable until the alert is set (and its render scheduled).
+    const done = this.injector.get(PendingTasks).add();
+    queueMicrotask(() => {
+      this.message.set(UNEXPECTED_ERROR_MESSAGE);
+      done();
+    });
   }
 
   dismiss(): void {
