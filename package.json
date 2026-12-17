@@ -1,6 +1,8 @@
 {
   "name": "sprint-health-dashboard",
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Browser-only sprint health dashboard for Jira exports: health checks and trends, no backend.",
+  "license": "MIT",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -16,7 +18,8 @@
     "format:check": "prettier --check .",
     "check:arch": "node scripts/check-architecture.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit && tsc -p tsconfig.worker.json --noEmit",
-    "verify": "npm run check:arch && npm run lint && npm run test:coverage && npm run build"
+    "verify": "npm run check:arch && npm run format:check && npm run typecheck && npm run lint && npm run test:coverage && npm run build",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "private": true,
   "packageManager": "npm@11.6.2",

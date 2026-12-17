@@ -9,14 +9,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run format:check
-      - run: npm run typecheck
       - run: npm run verify
       # Browser tests (ADR 0009): the browser is installed explicitly, never by npm ci.
       - run: npx playwright install --with-deps --only-shell chromium
