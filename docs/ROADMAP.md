@@ -26,18 +26,18 @@ The walking skeleton (M0) already has a basic version of every screen; the slice
 
 ## M2 — Sprint overview
 
-- [ ] Health cards per check (severity, summary, metric numbers), overall badge
-- [ ] Issue table: key, type, status, labels, points, findings count
-- [ ] Filter bar: text, type, severity, check — `valueChanges` → `debounceTime(200)` → `toSignal`
-- [ ] Filters in query params (shareable URL, back button works)
-- [ ] Root-cause breakdown as a simple SVG bar chart (shared/ui)
+- [x] Health cards per check (severity, summary, metric numbers), overall badge
+- [x] Issue table: key, type, status, labels, points, findings count
+- [x] Filter bar: text, type, severity, check — `valueChanges` → `debounceTime(200)` → `toSignal`
+- [x] Filters in query params (shareable URL, back button works)
+- [x] Root-cause breakdown as a simple SVG bar chart (shared/ui)
 
 ## M3 — Ticket detail
 
 - [x] Route `/sprints/:snapshotId/:key`, params via `input()`
 - [x] Fields, labels, sprint history, parent link, sub-tasks
 - [x] Findings that hit this issue, linked to their check
-- [ ] Prev/next issue navigation inside the filtered list
+- [x] Prev/next issue navigation inside the filtered list
 
 ## M4 — Trends
 
