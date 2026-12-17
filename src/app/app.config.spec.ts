@@ -1,5 +1,5 @@
 import { ViewportScroller } from '@angular/common';
-import { ApplicationRef, Component, signal } from '@angular/core';
+import { ApplicationRef, Component, ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -59,11 +59,12 @@ async function bootApp() {
     await router.navigateByUrl(url);
     await appRef.whenStable();
   };
-  return { scroller, go };
+  return { scroller, go, appRef };
 }
 
 describe('appConfig', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     TestBed.resetTestingModule();
     document.body.querySelector('app-root')?.remove();
   });
@@ -81,5 +82,17 @@ describe('appConfig', () => {
     await go('/b#notes');
 
     await vi.waitFor(() => expect(scroller.calls).toEqual(['anchor notes']));
+  });
+
+  it('shows an uncaught error in the shell alert', async () => {
+    const { appRef } = await bootApp();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    TestBed.inject(ErrorHandler).handleError(new Error('boom'));
+    await appRef.whenStable();
+
+    expect(document.querySelector('app-root [role="alert"]')?.textContent).toContain(
+      'Something went wrong',
+    );
   });
 });

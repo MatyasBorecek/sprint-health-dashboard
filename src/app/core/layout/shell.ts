@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, filter, map, skip } from 'rxjs';
 import { SnapshotStore } from '../../data-access';
+import { AppErrorHandler } from '../error/app-error-handler';
 
 /**
  * Scrolling is the router's job (`withInMemoryScrolling`: top on a new page, the old position on
@@ -29,6 +30,8 @@ const NO_SCROLL: FocusOptions = { preventScroll: true };
 })
 export class Shell {
   protected readonly latest = inject(SnapshotStore).latest;
+  private readonly errors = inject(AppErrorHandler);
+  protected readonly errorMessage = this.errors.lastMessage;
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
   /** Watches <main> for a page heading that renders only after the page's data has loaded. */
@@ -52,6 +55,12 @@ export class Shell {
         this.stopWaitingForHeading();
         afterNextRender(() => this.focusPage(), { injector });
       });
+  }
+
+  /** Hides the error alert and puts focus back on the page, since the focused button disappears. */
+  protected dismissError(): void {
+    this.errors.dismiss();
+    this.main().nativeElement.focus(NO_SCROLL);
   }
 
   private focusPage(): void {

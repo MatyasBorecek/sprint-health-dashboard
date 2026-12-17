@@ -184,6 +184,12 @@ loading again. After
 "Clear all data" the import page also resets the rule settings form to the defaults (`StoredImports`
 emits `cleared`), since the stored rules may already have equalled the defaults and so not change.
 
+Errors a page expects (a failed `resource()` read, a malformed export) are shown by that page. Anything
+uncaught ends in `AppErrorHandler` (`core/error`, provided as Angular's `ErrorHandler`; window errors and
+unhandled rejections reach it through `provideBrowserGlobalErrorListeners()`). It logs the error with
+`console.error` and sets a generic message (never the error text, which may quote Jira data) that the
+shell shows in a dismissible `role="alert"` banner at the top of `<main>`.
+
 ## Angular choices
 
 | Topic            | Choice                                                                                    |
