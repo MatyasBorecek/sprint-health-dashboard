@@ -238,7 +238,10 @@ grid). Form controls keep the browser's own borders, so WCAG 1.4.11 does not app
 (`aria-disabled`, `opacity: 0.6`) count as inactive controls, which have no contrast requirement.
 
 Keyboard: the skip link is the first tab stop and moves to `<main tabindex="-1">`. Focus moves to the
-page `<h1>` after in-app navigation. `:focus-visible` gives a 2px `--focus` outline everywhere. Only
+page `<h1>` after in-app navigation, without scrolling: the router scrolls a new page to the top and
+restores the old position on back/forward (`withInMemoryScrolling`). A page that renders after its
+data loads gets that position again from the shell once its `<h1>` appears; query-param-only
+navigations (filters) do not scroll. `:focus-visible` gives a 2px `--focus` outline everywhere. Only
 `main` (focused by script) and the chart points, which use a filled, larger dot on `:focus-visible`
 instead, turn the outline off. Chart points are one tab stop (roving tabindex, arrows / Home / End).
 The current nav link has `aria-current="page"`. Errors use `role="alert"`. Loading text goes into a

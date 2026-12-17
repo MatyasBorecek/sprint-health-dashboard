@@ -1,4 +1,4 @@
-import { ViewportScroller } from '@angular/common';
+import { Location, ViewportScroller } from '@angular/common';
 import {
   ApplicationRef,
   ChangeDetectionStrategy,
@@ -28,14 +28,28 @@ class PageA {}
 })
 class PageB {}
 
+/** A page whose heading (and content) renders only after its data has loaded. */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@if (loaded()) {
+    <h1 tabindex="-1">Late page</h1>
+  }`,
+})
+class LatePage {
+  static readonly loaded = signal(true);
+  protected readonly loaded = LatePage.loaded;
+}
+
 /** Records what the router asks the viewport to do (jsdom cannot scroll). */
 class FakeScroller {
   readonly calls: string[] = [];
+  /** Where the user has scrolled to; the router saves it when leaving a page. */
+  position: [number, number] = [0, 0];
   setOffset(): void {
     /* not needed */
   }
   getScrollPosition(): [number, number] {
-    return [0, 0];
+    return this.position;
   }
   scrollToPosition(position: [number, number]): void {
     this.calls.push(`position ${position.join(',')}`);
@@ -51,6 +65,7 @@ class FakeScroller {
 const PAGES: Routes = [
   { path: 'a', component: PageA },
   { path: 'b', component: PageB },
+  { path: 'late', component: LatePage },
 ];
 
 const snapshot: ImportSnapshot = {
@@ -113,6 +128,29 @@ describe('appConfig', () => {
 
     await vi.waitFor(() => expect(scroller.calls).toEqual(['position 0,0']));
     expect(document.activeElement?.textContent).toBe('Page B');
+  });
+
+  it('restores the back position again once a slow page has rendered its content', async () => {
+    const { scroller, go, appRef } = await bootApp();
+    const visit = async (url: string) => {
+      await go(url);
+      await vi.waitFor(() => expect(scroller.calls).toEqual(['position 0,0']));
+      scroller.calls.length = 0;
+    };
+    LatePage.loaded.set(true);
+    await visit('/late');
+    scroller.position = [0, 640];
+    await visit('/b');
+
+    LatePage.loaded.set(false);
+    TestBed.inject(Location).back();
+    // The router restores at once, while the page is still short (a real browser clamps it).
+    await vi.waitFor(() => expect(scroller.calls).toEqual(['position 0,640']));
+
+    LatePage.loaded.set(true);
+    await appRef.whenStable();
+    await vi.waitFor(() => expect(scroller.calls).toEqual(['position 0,640', 'position 0,640']));
+    expect(document.activeElement?.textContent).toBe('Late page');
   });
 
   it('keeps the scroll position when a filter only changes the query params', async () => {
