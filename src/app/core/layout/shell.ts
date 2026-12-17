@@ -24,8 +24,8 @@ import { AppErrorHandler } from '../error/app-error-handler';
 
 /**
  * Scrolling is the router's job (`withInMemoryScrolling`: top on a new page, the old position on
- * back/forward, the anchor for a fragment). Moving focus must not scroll as well, or a heading that
- * renders late would jump away from a restored position.
+ * back/forward). Moving focus must not scroll as well, or a heading that renders late would jump
+ * away from a restored position.
  */
 const NO_SCROLL: FocusOptions = { preventScroll: true };
 

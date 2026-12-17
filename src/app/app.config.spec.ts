@@ -24,7 +24,7 @@ class PageA {}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<h1 tabindex="-1">Page B</h1><h2 id="notes">Notes</h2>',
+  template: '<h1 tabindex="-1">Page B</h1>',
 })
 class PageB {}
 
@@ -197,13 +197,6 @@ describe('appConfig', () => {
     await sleep(50); // the router scrolls one timer/frame after NavigationEnd
 
     expect(scroller.calls).toEqual([]);
-  });
-
-  it('scrolls to the anchor named by the URL fragment', async () => {
-    const { scroller, go } = await bootApp();
-    await go('/b#notes');
-
-    await vi.waitFor(() => expect(scroller.calls).toEqual(['anchor notes']));
   });
 
   describe('uncaught errors', () => {
