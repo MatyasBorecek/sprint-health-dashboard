@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,14 +7,21 @@ import { expectNoAxeViolations } from '../../../testing/axe';
 import { AppErrorHandler } from '../error/app-error-handler';
 import { Shell } from './shell';
 
-@Component({ template: '<h1 tabindex="-1">Page A</h1>' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Page A</h1>',
+})
 class PageA {}
 
-@Component({ template: '<h1 tabindex="-1">Page B</h1><input aria-label="Filter" />' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Page B</h1><input aria-label="Filter" />',
+})
 class PageB {}
 
 /** A page that renders its heading only once its data has loaded, like the sprint page. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (loaded()) {
     <h1 tabindex="-1">Late page</h1>
   }`,
@@ -26,6 +33,7 @@ class LatePage {
 
 /** A page that shows a loading note first and its heading only after that. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@switch (step()) {
     @case ('loading') {
       <p>Loading…</p>

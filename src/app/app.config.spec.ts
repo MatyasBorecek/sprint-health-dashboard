@@ -1,5 +1,11 @@
 import { ViewportScroller } from '@angular/common';
-import { ApplicationRef, Component, ErrorHandler, signal } from '@angular/core';
+import {
+  ApplicationRef,
+  ChangeDetectionStrategy,
+  Component,
+  ErrorHandler,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,10 +13,16 @@ import { App } from './app';
 import { appConfig } from './app.config';
 import { SnapshotStore } from './data-access';
 
-@Component({ template: '<h1 tabindex="-1">Page A</h1>' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Page A</h1>',
+})
 class PageA {}
 
-@Component({ template: '<h1 tabindex="-1">Page B</h1><h2 id="notes">Notes</h2>' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Page B</h1><h2 id="notes">Notes</h2>',
+})
 class PageB {}
 
 /** Records what the router asks the viewport to do (jsdom cannot scroll). */

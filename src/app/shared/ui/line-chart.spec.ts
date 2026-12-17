@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { LineChart, LineChartPoint, PlotBox, describeLine, lineChartGeometry } from './line-chart';
@@ -62,6 +62,7 @@ describe('describeLine', () => {
 });
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LineChart],
   template: `<app-line-chart [points]="points()" chartTitle="Carry-over: Carried-over issues" />`,
 })

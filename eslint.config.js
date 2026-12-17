@@ -14,7 +14,19 @@ module.exports = defineConfig([
       angular.configs.tsRecommended,
     ],
     processor: angular.processInlineTemplates,
+    languageOptions: {
+      // Type information for no-uncalled-signals.
+      parserOptions: { projectService: true, tsconfigRootDir: __dirname },
+    },
     rules: {
+      '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+      '@angular-eslint/prefer-signals': 'error',
+      '@angular-eslint/prefer-output-readonly': 'error',
+      '@angular-eslint/no-uncalled-signals': 'error',
+      '@angular-eslint/computed-must-return': 'error',
+      '@angular-eslint/no-implicit-take-until-destroyed': 'error',
+      // no-experimental stays off: it flags every resource() / Resource, which the app uses on purpose
+      // for async reads (ARCHITECTURE.md, "Angular choices"); the noise would bury a real finding.
       '@angular-eslint/directive-selector': [
         'error',
         {
@@ -36,6 +48,12 @@ module.exports = defineConfig([
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
-    rules: {},
+    rules: {
+      '@angular-eslint/template/prefer-control-flow': 'error',
+      '@angular-eslint/template/prefer-self-closing-tags': 'error',
+      '@angular-eslint/template/prefer-at-empty': 'error',
+      '@angular-eslint/template/prefer-contextual-for-variables': 'error',
+      '@angular-eslint/template/prefer-class-binding': 'error',
+    },
   },
 ]);

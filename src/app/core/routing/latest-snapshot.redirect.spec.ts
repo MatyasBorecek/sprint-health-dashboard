@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -8,7 +8,10 @@ import { SnapshotRepository } from '../../data-access';
 import { SnapshotMeta } from '../../domain';
 import { latestSnapshotRedirect } from './latest-snapshot.redirect';
 
-@Component({ template: '' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '',
+})
 class Page {}
 
 async function navigateFromRoot(stored: SnapshotMeta[], url = '/'): Promise<string> {
