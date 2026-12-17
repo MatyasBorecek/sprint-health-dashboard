@@ -12,6 +12,17 @@ class PageA {}
 @Component({ template: '<h1 tabindex="-1">Page B</h1><input aria-label="Filter" />' })
 class PageB {}
 
+/** A page that renders its heading only once its data has loaded, like the sprint page. */
+@Component({
+  template: `@if (loaded()) {
+    <h1 tabindex="-1">Late page</h1>
+  }`,
+})
+class LatePage {
+  static readonly loaded = signal(false);
+  protected readonly loaded = LatePage.loaded;
+}
+
 async function renderShell(
   latest: { id: string; sprintName?: string; fileName: string } | null = null,
 ) {
@@ -21,6 +32,7 @@ async function renderShell(
         { path: 'a', component: PageA },
         { path: 'b', component: PageB },
         { path: 'import', component: PageA },
+        { path: 'late', component: LatePage },
       ]),
       { provide: SnapshotStore, useValue: { latest: signal(latest) } },
     ],
@@ -32,7 +44,7 @@ async function renderShell(
     await fixture.whenStable();
   };
   await go('/a');
-  return { el: fixture.nativeElement as HTMLElement, go };
+  return { el: fixture.nativeElement as HTMLElement, go, fixture };
 }
 
 describe('Shell', () => {
@@ -46,6 +58,31 @@ describe('Shell', () => {
     await go('/b');
     expect(document.activeElement).toBe(el.querySelector('h1'));
     expect(document.activeElement?.textContent).toBe('Page B');
+  });
+
+  it('moves focus to a heading that renders after the page data loads', async () => {
+    LatePage.loaded.set(false);
+    const { el, go, fixture } = await renderShell();
+    await go('/late');
+    expect(document.activeElement).toBe(el.querySelector('main'));
+
+    LatePage.loaded.set(true);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(el.querySelector('main h1'));
+  });
+
+  it('leaves focus where the user put it before a late heading renders', async () => {
+    LatePage.loaded.set(false);
+    const { el, go, fixture } = await renderShell();
+    await go('/late');
+    const link = el.querySelector<HTMLAnchorElement>('nav a')!;
+    link.focus();
+
+    LatePage.loaded.set(true);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(link);
   });
 
   it('leaves focus alone when only the query params change', async () => {

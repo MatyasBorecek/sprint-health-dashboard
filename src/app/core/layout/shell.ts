@@ -24,8 +24,12 @@ export class Shell {
   protected readonly latest = inject(SnapshotStore).latest;
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
+  /** Watches <main> for a page heading that renders only after the page's data has loaded. */
+  private lateHeading: MutationObserver | null = null;
+
   constructor() {
     const injector = inject(Injector);
+    inject(DestroyRef).onDestroy(() => this.stopWaitingForHeading());
     // A11y: after an in-app navigation, move focus to the new page (h1 if rendered, else <main>)
     // so screen readers announce it. The first navigation keeps the browser's default focus, and a
     // query-param-only change (e.g. a filter written to the URL while typing) is not a new page.
@@ -37,15 +41,33 @@ export class Shell {
         skip(1),
         takeUntilDestroyed(inject(DestroyRef)),
       )
-      .subscribe(() =>
-        afterNextRender(
-          () => {
-            const main = this.main().nativeElement;
-            const h1 = main.querySelector<HTMLElement>('h1[tabindex]');
-            (h1 ?? main).focus();
-          },
-          { injector },
-        ),
-      );
+      .subscribe(() => {
+        this.stopWaitingForHeading();
+        afterNextRender(() => this.focusPage(), { injector });
+      });
+  }
+
+  private focusPage(): void {
+    const main = this.main().nativeElement;
+    const h1 = main.querySelector<HTMLElement>('h1[tabindex]');
+    if (h1) {
+      h1.focus();
+      return;
+    }
+    main.focus();
+    // Pages that load data async (sprint, ticket, trends) render their h1 later: move focus on to it
+    // then, unless the user has already moved focus somewhere else.
+    this.lateHeading = new MutationObserver(() => {
+      const late = main.querySelector<HTMLElement>('h1[tabindex]');
+      if (!late) return;
+      this.stopWaitingForHeading();
+      if (main.ownerDocument.activeElement === main) late.focus();
+    });
+    this.lateHeading.observe(main, { childList: true, subtree: true });
+  }
+
+  private stopWaitingForHeading(): void {
+    this.lateHeading?.disconnect();
+    this.lateHeading = null;
   }
 }

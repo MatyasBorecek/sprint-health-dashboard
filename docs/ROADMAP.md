@@ -50,8 +50,10 @@ The walking skeleton (M0) already has a basic version of every screen; the slice
 - [x] Component tests for each screen (TestBed, zoneless)
 - [x] Coverage threshold for `domain/` and `import/` (≥ 90 %)
 - [x] axe pass (jsdom, page-level)
-- [ ] Lighthouse + live keyboard walkthrough
-- [ ] Parsing in a Web Worker for exports > 2 MB
+- [x] Live keyboard walkthrough: import → sprint → ticket → trends (chart arrows, Home/End); fixed focus
+      on a page heading that renders after its data loads
+- [ ] Lighthouse audit (not runnable in the agent's browser pane; run it in Chrome DevTools)
+- [x] Parsing in a Web Worker for exports > 2 MB
 
 ## Later
 
