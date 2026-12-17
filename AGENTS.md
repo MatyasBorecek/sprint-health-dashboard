@@ -11,15 +11,16 @@ Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Why: [`docs/adr`](
 
 ## Commands
 
-| Task                   | Command                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| Dev server             | `npm start` → http://localhost:4200                                 |
-| All tests once         | `npm run test:ci`                                                   |
-| Tests for one area     | `npx ng test --watch=false --include "src/app/domain/**/*.spec.ts"` |
-| Lint                   | `npm run lint`                                                      |
-| Layer rules            | `npm run check:arch`                                                |
-| Types (app + specs)    | `npm run typecheck`                                                 |
-| **Definition of done** | `npm run verify` (arch → lint → tests → build), must be green       |
+| Task                   | Command                                                              |
+| ---------------------- | -------------------------------------------------------------------- |
+| Dev server             | `npm start` → http://localhost:4200                                  |
+| All tests once         | `npm run test:ci`                                                    |
+| Tests for one area     | `npx ng test --watch=false --include "src/app/domain/**/*.spec.ts"`  |
+| Lint                   | `npm run lint`                                                       |
+| Layer rules            | `npm run check:arch`                                                 |
+| Types (app + specs)    | `npm run typecheck`                                                  |
+| Browser tests          | `npm run test:browser` (once before: `npm run test:browser:install`) |
+| **Definition of done** | `npm run verify` (arch → lint → tests → build), must be green        |
 
 ## Map
 
@@ -67,6 +68,8 @@ scripts/         check-architecture.mjs, Claude Code hooks
 - Build issues with `anIssue({...})` from `src/testing/issue.builder.ts`; override only what the test is about.
 - IndexedDB specs: `import 'fake-indexeddb/auto'`, unique DB per test via `APP_DB` override, close + delete after.
 - Name tests by behaviour: `it('flags a done story without a test sub-task')`.
+- Only what jsdom cannot check goes into `*.browser.spec.ts` (real Chromium, ADR 0009): contrast, the worker,
+  real IndexedDB. Not part of `verify`; run it when you touch tokens, styles, the worker or the stores.
 
 ## Workflow for a change
 

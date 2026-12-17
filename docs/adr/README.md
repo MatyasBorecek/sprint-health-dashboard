@@ -13,3 +13,4 @@ Template: [`0000-template.md`](0000-template.md). Recipe: `.claude/skills/adr/SK
 | 0006 | Angular 21 instead of 22 for now           | Accepted |
 | 0007 | Parse big exports in a Web Worker          | Accepted |
 | 0008 | Design language and self-hosted fonts      | Accepted |
+| 0009 | Browser-mode tests beside the jsdom suite  | Accepted |

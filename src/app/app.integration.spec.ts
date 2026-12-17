@@ -1,101 +1,30 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
-import { deleteDB } from 'idb';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  appProviders,
+  clearAll,
+  importFixture,
+  startApp as start,
+  stopAppAndDeleteDb,
+} from '../testing/app-driver';
 import { expectNoAxeViolations } from '../testing/axe';
-import { SPRINT_EXPORT_JSON } from '../testing/fixtures/sprint-export.fixture';
-import { App } from './app';
-import { routes } from './app.routes';
-import { APP_DB, CLOCK, ID_GENERATOR, openAppDb } from './data-access';
 import { DEFAULT_HEALTH_CONFIG } from './domain';
 
 /**
  * The real app end to end: real routes, real store and repositories over fake-indexeddb, a real
  * Jira export (synthetic fixture). Each screen is also checked with axe at page level, shell included.
+ * What jsdom cannot check (contrast, the real worker, a reload) is in the *.browser.spec.ts files.
  */
 describe('App (integrated)', () => {
   let dbName: string;
-  let ids: number;
 
   beforeEach(() => {
-    ids = 0;
     dbName = `app-test-${crypto.randomUUID()}`;
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter(routes, withComponentInputBinding()),
-        { provide: APP_DB, useFactory: () => openAppDb(dbName) },
-        { provide: CLOCK, useValue: () => new Date('2026-12-17T10:00:00.000Z') },
-        { provide: ID_GENERATOR, useValue: () => `snap-${++ids}` },
-      ],
-    });
+    TestBed.configureTestingModule({ providers: appProviders(dbName) });
   });
 
-  afterEach(async () => {
-    const db = await TestBed.inject(APP_DB);
-    // Destroy the app first so no component or resource touches the database while it closes.
-    TestBed.resetTestingModule();
-    db.close();
-    await deleteDB(dbName);
-  });
-
-  async function start() {
-    const fixture = TestBed.createComponent(App);
-    const el = fixture.nativeElement as HTMLElement;
-    const router = TestBed.inject(Router);
-    /** IndexedDB callbacks are macrotasks Angular does not track; wait until the screen shows it. */
-    const until = (done: () => boolean, what: string) =>
-      vi.waitFor(
-        async () => {
-          await fixture.whenStable();
-          if (!done()) {
-            throw new Error(`Timed out waiting for ${what}; page: ${el.textContent}`);
-          }
-        },
-        { timeout: 3000, interval: 10 },
-      );
-    const h1 = () => el.querySelector('h1')?.textContent?.trim() ?? '';
-    const go = async (url: string, heading: string) => {
-      await router.navigateByUrl(url);
-      await until(() => h1().includes(heading), `"${heading}" at ${url}`);
-    };
-    const button = (text: string) =>
-      [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
-    const click = async (text: string) => {
-      const target = button(text);
-      if (!target) throw new Error(`No button "${text}"`);
-      target.click();
-      await fixture.whenStable();
-    };
-    const field = (selector: string) => el.querySelector<HTMLInputElement>(selector)!;
-    const type = (selector: string, value: string) => {
-      field(selector).value = value;
-      field(selector).dispatchEvent(new Event('input'));
-    };
-    return { fixture, el, router, until, h1, go, button, click, field, type };
-  }
-
-  async function clearAll(app: Awaited<ReturnType<typeof start>>) {
-    await app.click('Clear all data…');
-    await app.click('Yes, delete everything');
-    await app.until(
-      () => app.el.querySelector('app-stored-imports .status')!.textContent!.includes('deleted'),
-      'the clear-all confirmation',
-    );
-  }
-
-  async function importFixture(app: Awaited<ReturnType<typeof start>>, id = 'snap-1') {
-    await app.go('/import', 'Import');
-    const input = app.el.querySelector<HTMLInputElement>('#export-file')!;
-    Object.defineProperty(input, 'files', {
-      value: [{ name: 'sprint-42.json', text: async () => SPRINT_EXPORT_JSON }],
-    });
-    input.dispatchEvent(new Event('change'));
-    await app.until(() => app.button('Save import') !== undefined, 'the preview');
-    await app.click('Save import');
-    await app.until(() => app.router.url === `/sprints/${id}`, 'the sprint page');
-    await app.until(() => app.h1().includes('Sprint 42'), 'the sprint heading');
-  }
+  afterEach(() => stopAppAndDeleteDb(dbName));
 
   it('opens the import screen when nothing is stored', async () => {
     const app = await start();
