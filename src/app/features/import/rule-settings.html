@@ -1,0 +1,101 @@
+<h2 id="rules-heading">Rule settings</h2>
+<p class="hint">Lists are comma-separated. Matching ignores upper and lower case.</p>
+
+<form #rulesForm [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <fieldset>
+    <legend>Approved stories</legend>
+    <div class="radios">
+      <label>
+        <input type="radio" formControlName="approvalMode" value="status" />
+        By status: a story is unapproved while in one of the statuses below
+      </label>
+      <label>
+        <input type="radio" formControlName="approvalMode" value="label" />
+        By label: a story is unapproved until it has one of the labels below
+      </label>
+    </div>
+    <label for="rule-statuses">Unapproved statuses</label>
+    <input id="rule-statuses" type="text" formControlName="unapprovedStatuses" />
+    <label for="rule-approved-labels">Approved labels</label>
+    <input id="rule-approved-labels" type="text" formControlName="approvedLabels" />
+  </fieldset>
+
+  <fieldset>
+    <legend>Bug root causes</legend>
+    @let prefix = form.controls.rootCausePrefix;
+    <label for="rule-prefix">Root-cause label prefix</label>
+    <input
+      id="rule-prefix"
+      type="text"
+      formControlName="rootCausePrefix"
+      aria-describedby="rule-prefix-hint rule-prefix-error"
+      [attr.aria-invalid]="prefix.invalid && prefix.touched"
+    />
+    <p id="rule-prefix-hint" class="hint">
+      A bug labelled <code>root-cause:spec</code> has prefix <code>root-cause:</code>.
+    </p>
+    <p id="rule-prefix-error" class="field-error">
+      @if (prefix.invalid && prefix.touched) {
+        Enter a prefix.
+      }
+    </p>
+    <label for="rule-causes">Known causes</label>
+    <input id="rule-causes" type="text" formControlName="knownCauses" />
+  </fieldset>
+
+  <fieldset>
+    <legend>Test debt</legend>
+    <label for="rule-debt-labels">Test debt labels</label>
+    <input id="rule-debt-labels" type="text" formControlName="debtLabels" />
+    @let pattern = form.controls.testSubtaskPattern;
+    <label for="rule-pattern">Test sub-task pattern (regular expression)</label>
+    <input
+      id="rule-pattern"
+      type="text"
+      formControlName="testSubtaskPattern"
+      spellcheck="false"
+      aria-describedby="rule-pattern-hint rule-pattern-error"
+      [attr.aria-invalid]="pattern.invalid && (pattern.dirty || pattern.touched)"
+    />
+    <p id="rule-pattern-hint" class="hint">
+      A done story needs a sub-task whose summary matches, e.g. <code>\b(tests?|qa)\b</code>.
+    </p>
+    <p id="rule-pattern-error" class="field-error">
+      @if (pattern.invalid && (pattern.dirty || pattern.touched)) {
+        @if (pattern.hasError('required')) {
+          Enter a pattern.
+        } @else {
+          This is not a valid regular expression.
+        }
+      }
+    </p>
+  </fieldset>
+
+  <div class="actions">
+    <button type="submit" [attr.aria-disabled]="busy() || null">Save rules</button>
+    <button type="button" [attr.aria-disabled]="busy() || null" (click)="resetToDefaults()">
+      Reset to defaults
+    </button>
+  </div>
+</form>
+
+<p class="status" role="status" [class.is-error]="status()?.kind === 'error'">
+  {{ status()?.message }}
+</p>
+
+@if (latestReport.hasValue()) {
+  @let latest = latestReport.value();
+  @if (latest) {
+    <section aria-labelledby="rules-effect-heading" class="effect">
+      <h3 id="rules-effect-heading">
+        With these rules: {{ latest.snapshot.sprintName ?? latest.snapshot.fileName }}
+        <app-severity-badge [severity]="latest.report.overall" />
+      </h3>
+      <ul>
+        @for (r of latest.report.results; track r.checkId) {
+          <li><app-severity-badge [severity]="r.severity" /> {{ r.title }}: {{ r.summary }}</li>
+        }
+      </ul>
+    </section>
+  }
+}
