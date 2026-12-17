@@ -62,7 +62,7 @@ describe('describeLine', () => {
 
 @Component({
   imports: [LineChart],
-  template: `<app-line-chart [points]="points()" title="Carry-over: Carried-over issues" />`,
+  template: `<app-line-chart [points]="points()" chartTitle="Carry-over: Carried-over issues" />`,
 })
 class Host {
   readonly points = signal<readonly LineChartPoint[]>([
@@ -157,6 +157,29 @@ describe('LineChart', () => {
     circles()[1].dispatchEvent(new FocusEvent('blur'));
     await fixture.whenStable();
     expect(el.querySelector('.tooltip')).toBeNull();
+  });
+
+  it('moves the tab stop to a point focused by a click', async () => {
+    const { fixture, circles } = await render();
+    circles()[2].dispatchEvent(new FocusEvent('focus'));
+    await fixture.whenStable();
+    expect(circles().map((c) => c.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+  });
+
+  it('shows the value of a point under the mouse', async () => {
+    const { fixture, el, circles } = await render();
+    circles()[2].dispatchEvent(new MouseEvent('mouseenter'));
+    await fixture.whenStable();
+    expect(el.querySelector('.tooltip')?.textContent?.trim()).toBe('2');
+
+    circles()[2].dispatchEvent(new MouseEvent('mouseleave'));
+    await fixture.whenStable();
+    expect(el.querySelector('.tooltip')).toBeNull();
+  });
+
+  it('does not put a native title tooltip on the host element', async () => {
+    const { el } = await render();
+    expect(el.querySelector('app-line-chart')!.hasAttribute('title')).toBe(false);
   });
 
   it('keeps a valid tab stop when the series gets shorter', async () => {

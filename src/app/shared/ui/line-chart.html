@@ -4,7 +4,7 @@
   [attr.aria-labelledby]="titleId"
   [attr.aria-describedby]="descId"
 >
-  <title [id]="titleId">{{ title() }}</title>
+  <title [id]="titleId">{{ chartTitle() }}</title>
   <desc [id]="descId">{{ description() }}</desc>
   <g class="axis" aria-hidden="true">
     <line [attr.x1]="box.left" [attr.x2]="axisRight" [attr.y1]="axisTop" [attr.y2]="axisTop" />
@@ -26,10 +26,12 @@
       r="4"
       [attr.cx]="dot.x"
       [attr.cy]="dot.y"
-      [attr.tabindex]="$index === active() ? 0 : -1"
+      [attr.tabindex]="tabIndexes()[$index]"
       [attr.aria-label]="pointLabels()[$index]"
-      (focus)="focused.set($index)"
-      (blur)="focused.set(null)"
+      (focus)="onFocus($index)"
+      (blur)="highlighted.set(null)"
+      (mouseenter)="highlighted.set($index)"
+      (mouseleave)="highlighted.set(null)"
       (keydown)="onKeydown($event, $index)"
     />
   }

@@ -95,7 +95,7 @@ export class LineChart {
   /** Points in display order (oldest first). */
   readonly points = input.required<readonly LineChartPoint[]>();
   /** Accessible name, e.g. "Carry-over: Carried-over issues". */
-  readonly title = input.required<string>();
+  readonly chartTitle = input.required<string>();
 
   protected readonly box = BOX;
   protected readonly viewBox = `0 0 ${BOX.width} ${BOX.height}`;
@@ -103,13 +103,15 @@ export class LineChart {
   protected readonly axisTop = BOX.top;
   protected readonly axisBottom = BOX.height - BOX.bottom;
   protected readonly axisRight = BOX.width - BOX.right;
-  protected readonly titleId = `line-chart-${++nextId}-title`;
-  protected readonly descId = `line-chart-${nextId}-desc`;
+  private readonly uid = ++nextId;
+  protected readonly titleId = `line-chart-${this.uid}-title`;
+  protected readonly descId = `line-chart-${this.uid}-desc`;
 
   private readonly pointEls = viewChildren<ElementRef<SVGCircleElement>>('point');
   /** Index that owns the tab stop. */
   private readonly activeIndex = signal(0);
-  protected readonly focused = signal<number | null>(null);
+  /** Point whose value is shown (keyboard focus or mouse hover). */
+  protected readonly highlighted = signal<number | null>(null);
 
   protected readonly geometry = computed(() =>
     lineChartGeometry(this.points().map((p) => p.value)),
@@ -122,8 +124,11 @@ export class LineChart {
   protected readonly active = computed(() =>
     Math.min(this.activeIndex(), Math.max(0, this.points().length - 1)),
   );
+  protected readonly tabIndexes = computed(() =>
+    this.points().map((_, i) => (i === this.active() ? 0 : -1)),
+  );
   protected readonly tooltip = computed(() => {
-    const index = this.focused();
+    const index = this.highlighted();
     const dot = index === null ? undefined : this.geometry().dots[index];
     const point = index === null ? undefined : this.points()[index];
     if (dot === undefined || point === undefined) {
@@ -131,6 +136,12 @@ export class LineChart {
     }
     return { x: dot.x, y: Math.max(dot.y - 10, 6), text: String(point.value) };
   });
+
+  /** A click also focuses a point: it takes the tab stop, as arrow keys do. */
+  protected onFocus(index: number): void {
+    this.activeIndex.set(index);
+    this.highlighted.set(index);
+  }
 
   protected onKeydown(event: KeyboardEvent, index: number): void {
     const last = this.points().length - 1;
