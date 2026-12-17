@@ -2,18 +2,13 @@
 
 <section aria-labelledby="choose-heading">
   <h2 id="choose-heading">Choose an export</h2>
-  <div
-    class="drop-zone"
-    [class.is-dragging]="dragging()"
-    (dragover)="onDragOver($event)"
-    (dragleave)="dragging.set(false)"
-    (drop)="onDrop($event)"
-  >
-    <label for="export-file">Jira export (.json or .csv)</label>
-    <input id="export-file" type="file" accept=".json,.csv" (change)="onFileChosen($event)" />
-    <p class="hint">or drop a file here. Files stay in your browser.</p>
-  </div>
+  <app-file-drop (fileRead)="onFileRead($event)" />
   <p><button type="button" (click)="loadSample()">Load sample data</button></p>
+  <p class="loaded" role="status">
+    @if (preview() && file(); as f) {
+      Loaded {{ f.fileName }}.
+    }
+  </p>
 </section>
 
 @if (error(); as message) {
@@ -39,7 +34,39 @@
       </ul>
     }
 
-    <form [formGroup]="form" (ngSubmit)="save()">
+    @let stats = mappingStats();
+    <fieldset class="mapping" [formGroup]="mappingForm">
+      <legend>Field mapping</legend>
+      <p class="hint">
+        Which field holds story points and sprints. Automatic tries the usual Jira fields.
+      </p>
+      <label for="map-story-points">Story points field</label>
+      <select
+        id="map-story-points"
+        formControlName="storyPoints"
+        aria-describedby="map-points-found"
+      >
+        <option value="">Automatic</option>
+        @for (o of fieldCandidates().storyPoints; track o.id) {
+          <option [value]="o.id">{{ o.label }}</option>
+        }
+      </select>
+      <p id="map-points-found" class="found">
+        Story points found on {{ stats.withPoints }} of {{ stats.total }} issues.
+      </p>
+      <label for="map-sprint">Sprint field</label>
+      <select id="map-sprint" formControlName="sprint" aria-describedby="map-sprint-found">
+        <option value="">Automatic</option>
+        @for (o of fieldCandidates().sprint; track o.id) {
+          <option [value]="o.id">{{ o.label }}</option>
+        }
+      </select>
+      <p id="map-sprint-found" class="found">
+        Sprint found on {{ stats.withSprint }} of {{ stats.total }} issues.
+      </p>
+    </fieldset>
+
+    <form [formGroup]="form" (ngSubmit)="save()" class="save">
       <label for="sprint-select">Sprint</label>
       <select id="sprint-select" formControlName="sprint">
         <option value="">Whole export</option>
@@ -47,36 +74,15 @@
           <option [value]="name">{{ name }}</option>
         }
       </select>
-      <button type="submit" [disabled]="!canSave()">Save import</button>
+      <button type="submit" [attr.aria-disabled]="busy() || null">Save import</button>
     </form>
   </section>
 }
 
 <section aria-labelledby="stored-heading">
-  <h2 id="stored-heading">Stored imports</h2>
-  @if (snapshots.value(); as list) {
-    @if (list.length === 0) {
-      <p>No imports yet.</p>
-    } @else {
-      <ul class="stored">
-        @for (s of list; track s.id) {
-          <li>
-            <a [routerLink]="['/sprints', s.id]">{{ s.sprintName ?? s.fileName }}</a>
-            <span class="meta">
-              {{ s.fileName }} · {{ s.issueCount }} issues · {{ s.importedAt | date: 'medium' }}
-            </span>
-            <button
-              type="button"
-              [attr.aria-label]="'Delete import ' + (s.sprintName ?? s.fileName)"
-              (click)="remove(s.id)"
-            >
-              Delete
-            </button>
-          </li>
-        }
-      </ul>
-    }
-  } @else if (snapshots.isLoading()) {
-    <p>Loading…</p>
-  }
+  <app-stored-imports />
+</section>
+
+<section aria-labelledby="rules-heading">
+  <app-rule-settings />
 </section>
