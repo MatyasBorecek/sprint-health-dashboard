@@ -174,7 +174,12 @@ Every feature is a lazy `loadComponent` / `loadChildren` route; route params arr
 (`withComponentInputBinding()`).
 
 The sprint, ticket and trends pages key their `resource()` on `SnapshotStore.version` as well as on the
-route param, so any write (import, delete, rule settings, clear all) reloads what they show. After
+route param. This is defensive: today every write (import, delete, rule settings, clear all) happens on
+the import screen, so none lands while these pages are mounted, but a later one must not leave a stale
+report on screen. `resource()` drops its value whenever its params change, so the pages render through
+`settledView()` (`core/resource`): while the same snapshot reloads, the last settled state stays on
+screen, which keeps the filters, the chosen range and the focused `<h1>`; only a new snapshot shows
+loading again. After
 "Clear all data" the import page also resets the rule settings form to the defaults (`StoredImports`
 emits `cleared`), since the stored rules may already have equalled the defaults and so not change.
 
@@ -225,7 +230,9 @@ Keyboard: the skip link is the first tab stop and moves to `<main tabindex="-1">
 page `<h1>` after in-app navigation. `:focus-visible` gives a 2px `--focus` outline everywhere. Only
 `main` (focused by script) and the chart points, which use a filled, larger dot on `:focus-visible`
 instead, turn the outline off. Chart points are one tab stop (roving tabindex, arrows / Home / End).
-The current nav link has `aria-current="page"`. Loading text uses `role="status"`, errors `role="alert"`.
+The current nav link has `aria-current="page"`. Errors use `role="alert"`. Loading text goes into a
+`role="status"` region that is always rendered (empty when idle, no margin via `:empty`), so screen
+readers announce the text change rather than miss a region inserted along with its text.
 
 ## AI-driven development
 
