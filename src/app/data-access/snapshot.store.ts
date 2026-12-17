@@ -18,7 +18,7 @@ import {
 import { AppDataRepository } from './app-data.repository';
 import { CLOCK, ID_GENERATOR } from './clock';
 import { HealthConfigRepository } from './health-config.repository';
-import { JiraParser } from './jira-parser';
+import { JiraParser, ParseOptions } from './jira-parser';
 import { SnapshotRepository } from './snapshot.repository';
 
 export interface ImportFile {
@@ -85,9 +85,16 @@ export class SnapshotStore {
     return { ...parsed, suggestedSprint: primarySprint(parsed.issues) };
   }
 
-  /** `preview`, parsed in a Web Worker for big files. Rejects with `ImportError` on an unusable file. */
-  async loadPreview(file: ImportFile, mapping?: Partial<FieldMapping>): Promise<ImportPreview> {
-    const parsed = await this.parser.parse(file, mapping);
+  /**
+   * `preview`, parsed in a Web Worker for big files. Rejects with `ImportError` on an unusable file,
+   * with an `AbortError` when `options.signal` aborts.
+   */
+  async loadPreview(
+    file: ImportFile,
+    mapping?: Partial<FieldMapping>,
+    options?: ParseOptions,
+  ): Promise<ImportPreview> {
+    const parsed = await this.parser.parse(file, mapping, options);
     return { ...parsed, suggestedSprint: primarySprint(parsed.issues) };
   }
 
@@ -100,9 +107,12 @@ export class SnapshotStore {
     return findFieldCandidates(file);
   }
 
-  /** `fieldCandidates`, scanned in a Web Worker for big files. Never rejects for a bad file. */
-  loadFieldCandidates(file: ImportFile): Promise<FieldCandidates> {
-    return this.parser.fieldCandidates(file);
+  /**
+   * `fieldCandidates`, scanned in a Web Worker for big files. Never rejects for a bad file; rejects with
+   * an `AbortError` when `options.signal` aborts.
+   */
+  loadFieldCandidates(file: ImportFile, options?: ParseOptions): Promise<FieldCandidates> {
+    return this.parser.fieldCandidates(file, options);
   }
 
   /**

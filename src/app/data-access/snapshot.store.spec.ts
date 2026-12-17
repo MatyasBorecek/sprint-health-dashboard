@@ -6,11 +6,11 @@ import {
   SPRINT_EXPORT_CSV,
   SPRINT_EXPORT_JSON,
 } from '../../testing/fixtures/sprint-export.fixture';
+import { fakeWorkerFactory } from '../../testing/parser-worker.fake';
 import { CLOCK, ID_GENERATOR } from './clock';
 import { APP_DB, openAppDb } from './db';
 import { ImportError } from '../import';
-import { PARSER_WORKER, WORKER_THRESHOLD_CHARS } from './jira-parser';
-import { fakeWorkerFactory } from './parser-worker.fake';
+import { PARSER_WORKER, WORKER_CRASHED_MESSAGE, WORKER_THRESHOLD_CHARS } from './jira-parser';
 import { SnapshotStore } from './snapshot.store';
 
 describe('SnapshotStore', () => {
@@ -218,14 +218,33 @@ describe('SnapshotStore with a parser worker', () => {
     expect(await store.loadReport('snap-1')).toBeUndefined();
   });
 
-  it('still imports a big file on the main thread when the worker crashes', async () => {
+  it('rejects a big import whose worker crashes and stores nothing', async () => {
     const crashing = fakeWorkerFactory('crash');
     const store = storeWith(crashing.factory);
 
-    const snapshot = await store.importFile(big);
-
+    await expect(store.importFile(big)).rejects.toThrow(WORKER_CRASHED_MESSAGE);
     expect(crashing.started).toHaveLength(1);
-    expect(snapshot.issues).toHaveLength(31);
+    expect(await store.loadReport('snap-1')).toBeUndefined();
+  });
+
+  it('stops the worker when the preview is aborted', async () => {
+    const workers = fakeWorkerFactory('silent');
+    const store = storeWith(workers.factory);
+    const controller = new AbortController();
+
+    const preview = store.loadPreview(big, undefined, { signal: controller.signal });
+    controller.abort();
+
+    await expect(preview).rejects.toMatchObject({ name: 'AbortError' });
+    expect(workers.started[0].terminated).toBe(true);
+  });
+
+  it('rejects the field candidates when aborted', async () => {
+    const store = storeWith(fakeWorkerFactory('silent').factory);
+
+    await expect(
+      store.loadFieldCandidates(big, { signal: AbortSignal.abort() }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
   });
 
   it('previews a big file in the worker with its suggested sprint', async () => {

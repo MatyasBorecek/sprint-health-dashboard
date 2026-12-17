@@ -55,7 +55,11 @@ export function handleParserRequest(request: ParserRequest): ParserResponse {
   }
 }
 
-/** Rebuilds the error the worker caught, so callers see the same type and message as a sync parse. */
+/**
+ * Rebuilds the error the worker caught with its message. `ImportError` keeps its type, so callers see
+ * the same error as a sync parse; every other type collapses to a plain `Error` (only the message
+ * survives `postMessage`).
+ */
 export function toError(failure: ParserFailure): Error {
   return failure.importError ? new ImportError(failure.message) : new Error(failure.message);
 }
