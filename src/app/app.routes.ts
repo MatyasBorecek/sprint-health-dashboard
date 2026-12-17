@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
-import { latestSnapshotRedirect } from './core/routing/latest-snapshot.guard';
+import { latestSnapshotRedirect } from './core/routing/latest-snapshot.redirect';
 
 const APP = 'Sprint Health';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', canActivate: [latestSnapshotRedirect], children: [] },
+  { path: '', pathMatch: 'full', redirectTo: latestSnapshotRedirect },
   {
     path: 'import',
     title: `Import · ${APP}`,
@@ -25,5 +25,6 @@ export const routes: Routes = [
     title: `Trends · ${APP}`,
     loadComponent: () => import('./features/trends/trends-page').then((m) => m.TrendsPage),
   },
-  { path: '**', redirectTo: '' },
+  // Absolute, so recognition restarts and the '' redirect above runs (a relative redirect can't chain).
+  { path: '**', redirectTo: '/' },
 ];
