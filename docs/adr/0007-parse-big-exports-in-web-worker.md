@@ -28,9 +28,9 @@ a plain `Error` with the same message. `SnapshotStore` parses through `JiraParse
 - The UI stays responsive on big imports; small files keep the cheaper main-thread path.
 - `import/` is unchanged and pure; no new layer rule, the worker is a `data-access` file.
 - One more tsconfig (`tsconfig.worker.json`) and a `webWorkerTsConfig` build option.
-- Preview and field candidates must be read asynchronously (`loadPreview`, `loadFieldCandidates`) to benefit;
-  the sync `preview` / `fieldCandidates` stay for callers not yet migrated.
+- Preview and field candidates are read asynchronously (`loadPreview`, `loadFieldCandidates`); the import
+  screen loads them with `resource()` and keeps the last preview on screen while a new mapping is parsed.
 - Spawning a worker per request costs a few milliseconds, negligible next to a > 2 MB parse.
 - A big file that crashes the worker (usually out of memory) fails with a message instead of being retried
   on the main thread; the user has to import a smaller export.
-- The import screen can cancel a stale preview (new file picked) by aborting it.
+- The import screen cancels a stale preview (new file or mapping picked) by aborting it.

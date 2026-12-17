@@ -5,7 +5,11 @@
   <app-file-drop (fileRead)="onFileRead($event)" />
   <p><button type="button" (click)="loadSample()">Load sample data</button></p>
   <p class="loaded" role="status">
-    @if (preview() && file(); as f) {
+    @if (reading()) {
+      Reading {{ file()?.fileName }}…
+    } @else if (updating()) {
+      Updating the preview…
+    } @else if (current() && file(); as f) {
       Loaded {{ f.fileName }}.
     }
   </p>
@@ -16,7 +20,7 @@
 }
 
 @if (preview(); as p) {
-  <section aria-labelledby="preview-heading" class="preview">
+  <section aria-labelledby="preview-heading" class="preview" [attr.aria-busy]="updating() || null">
     <h2 id="preview-heading">Preview</h2>
     <dl>
       <dt>Format</dt>
@@ -74,7 +78,7 @@
           <option [value]="name">{{ name }}</option>
         }
       </select>
-      <button type="submit" [attr.aria-disabled]="busy() || null">Save import</button>
+      <button type="submit" [attr.aria-disabled]="busy() || !current() || null">Save import</button>
     </form>
   </section>
 }

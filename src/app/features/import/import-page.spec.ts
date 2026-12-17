@@ -26,12 +26,14 @@ const CANDIDATES = {
   sprint: [{ id: 'customfield_10020', label: 'Sprint (customfield_10020)' }],
 };
 
+const WITH_SIGNAL = { signal: expect.any(AbortSignal) };
+
 const SAMPLE = { fileName: 'sprint-export.json', content: '{"issues":[]}' };
 
 async function setup(preview: () => ImportPreview = () => PREVIEW) {
   const store = aSnapshotStoreStub({ snapshots: [aSnapshotMeta()] });
-  store.preview.mockImplementation(preview);
-  store.fieldCandidates.mockReturnValue(CANDIDATES);
+  store.loadPreview.mockImplementation(async () => preview());
+  store.loadFieldCandidates.mockResolvedValue(CANDIDATES);
   TestBed.configureTestingModule({
     providers: [{ provide: SnapshotStore, useValue: store }, provideRouter([])],
   });
@@ -59,9 +61,40 @@ async function clickSample(f: Setup) {
 
 async function chooseFile(f: Setup, file: { name: string; text: () => Promise<string> }) {
   const input = f.el.querySelector<HTMLInputElement>('#export-file')!;
-  Object.defineProperty(input, 'files', { value: [file] });
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
   input.dispatchEvent(new Event('change'));
   await f.fixture.whenStable();
+}
+
+/** Renders until `check` passes; for states where a resource is still loading, so `whenStable` would hang. */
+async function renderUntil(f: Setup, check: () => void) {
+  await vi.waitFor(() => {
+    f.fixture.detectChanges();
+    check();
+  });
+}
+
+/** Makes the next `loadPreview` wait until the test settles it. */
+function holdNextPreview(f: Setup) {
+  const held: { resolve: (p: ImportPreview) => void; reject: (e: Error) => void } = {
+    resolve: () => undefined,
+    reject: () => undefined,
+  };
+  f.store.loadPreview.mockImplementationOnce(
+    () =>
+      new Promise<ImportPreview>((resolve, reject) => {
+        held.resolve = resolve;
+        held.reject = reject;
+      }),
+  );
+  return held;
+}
+
+function change(f: Setup, selector: string, value: string) {
+  const select = f.el.querySelector<HTMLSelectElement>(selector)!;
+  select.value = value;
+  select.dispatchEvent(new Event('change'));
+  return select;
 }
 
 async function pick(f: Setup, selector: string, value: string) {
@@ -90,7 +123,11 @@ describe('ImportPage', () => {
     const f = await setup();
     await chooseFile(f, { name: 'x.csv', text: async () => 'a,b' });
 
-    expect(f.store.preview).toHaveBeenCalledWith({ fileName: 'x.csv', content: 'a,b' }, {});
+    expect(f.store.loadPreview).toHaveBeenCalledWith(
+      { fileName: 'x.csv', content: 'a,b' },
+      {},
+      WITH_SIGNAL,
+    );
     expect(f.el.querySelector('.preview')).not.toBeNull();
   });
 
@@ -99,7 +136,7 @@ describe('ImportPage', () => {
     await chooseFile(f, { name: 'empty.json', text: async () => '  ' });
 
     expect(f.el.querySelector('[role="alert"]')?.textContent).toContain('empty.json is empty.');
-    expect(f.store.preview).not.toHaveBeenCalled();
+    expect(f.store.loadPreview).not.toHaveBeenCalled();
     expect(f.el.querySelector('.preview')).toBeNull();
   });
 
@@ -150,11 +187,151 @@ describe('ImportPage', () => {
     await pick(f, '#map-story-points', 'customfield_10016');
     await pick(f, '#map-sprint', 'customfield_10020');
 
-    expect(f.store.preview).toHaveBeenLastCalledWith(SAMPLE, {
-      storyPoints: ['customfield_10016'],
-      sprint: ['customfield_10020'],
+    expect(f.store.loadPreview).toHaveBeenLastCalledWith(
+      SAMPLE,
+      {
+        storyPoints: ['customfield_10016'],
+        sprint: ['customfield_10020'],
+      },
+      WITH_SIGNAL,
+    );
+    expect(f.store.loadFieldCandidates).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the file is being read until its preview arrives', async () => {
+    stubSample();
+    const f = await setup();
+    const held = holdNextPreview(f);
+
+    f.button('Load sample data').click();
+    await renderUntil(f, () =>
+      expect(f.el.querySelector('.loaded')?.textContent).toContain('Reading sprint-export.json…'),
+    );
+    expect(f.el.querySelector('.preview')).toBeNull();
+
+    held.resolve(PREVIEW);
+    await f.fixture.whenStable();
+    expect(f.el.querySelector('.loaded')?.textContent).toContain('Loaded sprint-export.json.');
+  });
+
+  it('loads the field candidates only after the first preview', async () => {
+    stubSample();
+    const f = await setup();
+    const held = holdNextPreview(f);
+
+    f.button('Load sample data').click();
+    await renderUntil(f, () => expect(f.store.loadPreview).toHaveBeenCalled());
+    expect(f.store.loadFieldCandidates).not.toHaveBeenCalled();
+
+    held.resolve(PREVIEW);
+    await f.fixture.whenStable();
+    expect(f.store.loadFieldCandidates).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the preview and the focused field while a new mapping is parsed, then shows the new one', async () => {
+    stubSample();
+    const f = await setup();
+    await clickSample(f);
+    const held = holdNextPreview(f);
+    f.el.querySelector<HTMLSelectElement>('#map-story-points')!.focus();
+
+    change(f, '#map-story-points', 'customfield_10016');
+    await renderUntil(f, () =>
+      expect(f.el.querySelector('.loaded')?.textContent).toContain('Updating the preview…'),
+    );
+
+    expect(f.el.querySelector('.preview')?.getAttribute('aria-busy')).toBe('true');
+    expect(document.activeElement).toBe(f.el.querySelector('#map-story-points'));
+    held.resolve(anImportPreview({ issues: [anIssue({ storyPoints: 5 })] }));
+    await f.fixture.whenStable();
+    expect(f.el.querySelector('#map-points-found')?.textContent).toContain(
+      'Story points found on 1 of 1 issues.',
+    );
+    expect(f.el.querySelector('.preview')?.hasAttribute('aria-busy')).toBe(false);
+    expect(document.activeElement).toBe(f.el.querySelector('#map-story-points'));
+  });
+
+  it('cancels the parse of a mapping that was changed again', async () => {
+    stubSample();
+    const f = await setup();
+    await clickSample(f);
+    holdNextPreview(f);
+
+    change(f, '#map-story-points', 'customfield_10016');
+    await renderUntil(f, () => expect(f.store.loadPreview).toHaveBeenCalledTimes(2));
+    change(f, '#map-story-points', '');
+    await f.fixture.whenStable();
+
+    const stale = (f.store.loadPreview.mock.calls[1] as unknown[])[2] as { signal: AbortSignal };
+    expect(stale.signal.aborted).toBe(true);
+    expect(f.store.loadPreview).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not save while a new mapping is still being parsed', async () => {
+    stubSample();
+    const f = await setup();
+    await clickSample(f);
+    holdNextPreview(f);
+
+    change(f, '#map-story-points', 'customfield_10016');
+    await renderUntil(f, () =>
+      expect(f.button('Save import').getAttribute('aria-disabled')).toBe('true'),
+    );
+    f.button('Save import').click();
+    await renderUntil(f, () => expect(f.el.querySelector('.preview')).not.toBeNull());
+
+    expect(f.store.importFile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the mapping controls when the parse of a new mapping fails', async () => {
+    stubSample();
+    const f = await setup();
+    await clickSample(f);
+    f.store.loadPreview.mockRejectedValueOnce(new Error('Worker crashed'));
+
+    await pick(f, '#map-story-points', 'customfield_10016');
+
+    expect(f.el.querySelector('[role="alert"]')?.textContent).toContain('Worker crashed');
+    expect(f.el.querySelector('#map-story-points')).not.toBeNull();
+    expect(f.button('Save import').getAttribute('aria-disabled')).toBe('true');
+
+    await pick(f, '#map-story-points', '');
+
+    expect(f.el.querySelector('[role="alert"]')).toBeNull();
+    expect(f.button('Save import').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('shows the preview of the newest file when an older one finishes later', async () => {
+    const f = await setup();
+    const first = holdNextPreview(f);
+    await renderUntil(f, () => undefined);
+    const input = f.el.querySelector<HTMLInputElement>('#export-file')!;
+    Object.defineProperty(input, 'files', {
+      value: [{ name: 'old.csv', text: async () => 'a,b' }],
+      configurable: true,
     });
-    expect(f.store.fieldCandidates).toHaveBeenCalledTimes(1);
+    input.dispatchEvent(new Event('change'));
+    await renderUntil(f, () => expect(f.store.loadPreview).toHaveBeenCalledTimes(1));
+
+    await chooseFile(f, { name: 'new.csv', text: async () => 'c,d' });
+    first.resolve(anImportPreview({ format: 'jira-csv' }));
+    await f.fixture.whenStable();
+
+    expect(f.el.querySelector('.loaded')?.textContent).toContain('Loaded new.csv.');
+    expect(f.el.querySelector('.preview')?.textContent).toContain('jira-json');
+  });
+
+  it('says when the field candidates cannot be read', async () => {
+    stubSample();
+    const f = await setup();
+    f.store.loadFieldCandidates.mockRejectedValueOnce(new Error('Worker crashed'));
+
+    await clickSample(f);
+
+    expect(f.el.querySelector('[role="alert"]')?.textContent).toContain(
+      'Field candidates could not be read: Worker crashed',
+    );
+    expect(f.el.querySelector('.preview')).not.toBeNull();
   });
 
   it('resets the field mapping when another file is loaded', async () => {
@@ -166,7 +343,7 @@ describe('ImportPage', () => {
     await clickSample(f);
 
     expect(f.el.querySelector<HTMLSelectElement>('#map-story-points')!.value).toBe('');
-    expect(f.store.preview).toHaveBeenLastCalledWith(SAMPLE, {});
+    expect(f.store.loadPreview).toHaveBeenLastCalledWith(SAMPLE, {}, WITH_SIGNAL);
   });
 
   it('saves the import with the picked sprint and mapping, then opens the sprint', async () => {
@@ -262,7 +439,11 @@ describe('ImportPage', () => {
     respond();
     await f.fixture.whenStable();
 
-    expect(f.store.preview).toHaveBeenLastCalledWith({ fileName: 'mine.csv', content: 'a,b' }, {});
+    expect(f.store.loadPreview).toHaveBeenLastCalledWith(
+      { fileName: 'mine.csv', content: 'a,b' },
+      {},
+      WITH_SIGNAL,
+    );
     expect(f.el.querySelector('.loaded')?.textContent).toContain('Loaded mine.csv.');
   });
 

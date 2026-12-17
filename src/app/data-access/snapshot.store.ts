@@ -8,13 +8,7 @@ import {
   SprintHealthReport,
   TrendSeries,
 } from '../domain';
-import {
-  FieldCandidates,
-  FieldMapping,
-  findFieldCandidates,
-  parseJiraExport,
-  ParseResult,
-} from '../import';
+import { FieldCandidates, FieldMapping, ParseResult } from '../import';
 import { AppDataRepository } from './app-data.repository';
 import { CLOCK, ID_GENERATOR } from './clock';
 import { HealthConfigRepository } from './health-config.repository';
@@ -79,18 +73,9 @@ export class SnapshotStore {
   );
 
   /**
-   * Parse without saving: the import screen previews this before the user confirms.
-   * Throws `ImportError` on an unusable file. Runs on the main thread whatever the file size; prefer
-   * `loadPreview`, which moves big files to a worker.
-   */
-  preview(file: ImportFile, mapping?: Partial<FieldMapping>): ImportPreview {
-    const parsed = parseJiraExport(file, mapping);
-    return { ...parsed, suggestedSprint: primarySprint(parsed.issues) };
-  }
-
-  /**
-   * `preview`, parsed in a Web Worker for big files. Rejects with `ImportError` on an unusable file,
-   * with an `AbortError` when `options.signal` aborts.
+   * Parse without saving: the import screen previews this before the user confirms. Big files are
+   * parsed in a Web Worker. Rejects with `ImportError` on an unusable file, with an `AbortError` when
+   * `options.signal` aborts.
    */
   async loadPreview(
     file: ImportFile,
@@ -102,17 +87,9 @@ export class SnapshotStore {
   }
 
   /**
-   * Fields of this file that could hold story points / sprints, for the field mapping. Independent
-   * of the mapping, so the import screen computes it once per file. Never throws. Main thread; prefer
-   * `loadFieldCandidates` for big files.
-   */
-  fieldCandidates(file: ImportFile): FieldCandidates {
-    return findFieldCandidates(file);
-  }
-
-  /**
-   * `fieldCandidates`, scanned in a Web Worker for big files. Never rejects for a bad file; rejects with
-   * an `AbortError` when `options.signal` aborts.
+   * Fields of this file that could hold story points / sprints, for the field mapping. Independent of
+   * the mapping, so the import screen loads it once per file. Scanned in a Web Worker for big files.
+   * Never rejects for a bad file; rejects with an `AbortError` when `options.signal` aborts.
    */
   loadFieldCandidates(file: ImportFile, options?: ParseOptions): Promise<FieldCandidates> {
     return this.parser.fieldCandidates(file, options);

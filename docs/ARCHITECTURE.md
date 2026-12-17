@@ -136,10 +136,11 @@ sequenceDiagram
   participant D as domain/buildHealthReport
 
   U->>F: drop file
-  F->>S: preview({ fileName, content })
-  S->>P: parseJiraExport
+  F->>S: loadPreview({ fileName, content }, mapping, { signal })
+  S->>P: parseJiraExport (Web Worker above 2 MB)
   P-->>S: issues, sprintNames, warnings
   S-->>F: + suggestedSprint (domain primarySprint)
+  F->>S: loadFieldCandidates({ fileName, content }, { signal }) — once per file
   U->>F: pick sprint, confirm
   F->>S: importFile(file, sprintName)
   S->>R: save(snapshot) — one IDB transaction

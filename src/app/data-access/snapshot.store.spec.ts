@@ -84,15 +84,18 @@ describe('SnapshotStore', () => {
     expect(trends.every((series) => series.points.length === 2)).toBe(true);
   });
 
-  it('previews a file with its suggested sprint', () => {
-    const preview = store.preview({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
+  it('previews a file with its suggested sprint', async () => {
+    const preview = await store.loadPreview({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
 
     expect(preview.suggestedSprint).toBe('Sprint 42');
     expect(preview.issues.length).toBeGreaterThan(0);
   });
 
-  it('lists the field candidates of a file', () => {
-    const candidates = store.fieldCandidates({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
+  it('lists the field candidates of a file', async () => {
+    const candidates = await store.loadFieldCandidates({
+      fileName: 'e.json',
+      content: SPRINT_EXPORT_JSON,
+    });
 
     expect(candidates.storyPoints.map((o) => o.id)).toEqual(['customfield_10016']);
     expect(candidates.sprint.map((o) => o.id)).toEqual(['customfield_10020']);
@@ -102,17 +105,13 @@ describe('SnapshotStore', () => {
     const file = { fileName: 'e.json', content: SPRINT_EXPORT_JSON };
     const unmapped = { storyPoints: ['customfield_99999'], sprint: ['customfield_99999'] };
 
-    const preview = store.preview(file, unmapped);
+    const preview = await store.loadPreview(file, unmapped);
     const snapshot = await store.importFile(file, undefined, unmapped);
 
     expect(preview.issues.every((i) => i.storyPoints === null)).toBe(true);
     expect(preview.suggestedSprint).toBeNull();
     expect(snapshot.sprintName).toBeNull();
     expect(snapshot.issues.every((i) => i.sprints.length === 0)).toBe(true);
-  });
-
-  it('throws on preview of an unusable file', () => {
-    expect(() => store.preview({ fileName: 'e.txt', content: 'hello' })).toThrow();
   });
 
   it('recomputes a report with the saved config, and with defaults after a reset', async () => {
@@ -230,12 +229,12 @@ describe('SnapshotStore with a parser worker', () => {
   it('does not store an import that was still parsing when all data was cleared', async () => {
     const store = storeWith(fakeWorkerFactory().factory);
 
-    const importing = store.importFile(big);
-    await store.clearAll();
-
-    await expect(importing).rejects.toThrow(
+    const importing = expect(store.importFile(big)).rejects.toThrow(
       'The import was cancelled because all data was cleared.',
     );
+    await store.clearAll();
+
+    await importing;
     expect(await store.loadReport('snap-1')).toBeUndefined();
   });
 

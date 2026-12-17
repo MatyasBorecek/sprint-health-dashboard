@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   linkedSignal,
+  resource,
   signal,
   untracked,
 } from '@angular/core';
@@ -12,7 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
-import { ImportFile, ImportPreview, SnapshotStore } from '../../data-access';
+import { FieldCandidates, ImportFile, ImportPreview, SnapshotStore } from '../../data-access';
 import { AUTOMATIC_MAPPING, toFieldMapping } from './field-mapping.model';
 import { FileDrop } from './file-drop';
 import { FileReadResult } from './read-file';
@@ -21,7 +22,7 @@ import { StoredImports } from './stored-imports';
 
 const SAMPLE_URL = 'samples/sprint-export.json';
 
-type Parsed = { readonly preview: ImportPreview } | { readonly error: string };
+const NO_CANDIDATES: FieldCandidates = { storyPoints: [], sprint: [] };
 
 @Component({
   selector: 'app-import-page',
@@ -55,34 +56,70 @@ export class ImportPage {
   /** Bumped by every file choice; a sample fetch that finishes after a newer choice is dropped. */
   private choice = 0;
 
-  /** Mapping-independent, so computed once per file rather than on every mapping change. */
-  protected readonly fieldCandidates = computed(() => {
-    const file = this.file();
-    return file ? this.store.fieldCandidates(file) : { storyPoints: [], sprint: [] };
+  /** Re-parsed whenever the file or the field mapping changes; big files in a Web Worker. */
+  private readonly previewResource = resource({
+    params: () => {
+      const file = this.file();
+      return file ? { file, mapping: this.mapping() } : undefined;
+    },
+    loader: ({ params, abortSignal }) =>
+      this.store.loadPreview(params.file, params.mapping, { signal: abortSignal }),
   });
 
-  /** Re-parsed whenever the file or the field mapping changes. */
-  private readonly parsed = computed<Parsed | null>(() => {
-    const file = this.file();
-    if (!file) {
-      return null;
-    }
-    try {
-      return { preview: this.store.preview(file, this.mapping()) };
-    } catch (e) {
-      return { error: messageOf(e) };
-    }
+  /**
+   * The last preview of the current file. Kept while a new mapping is parsed and when that parse
+   * fails, so the mapping select the user just changed (and its focus) stays on screen.
+   */
+  protected readonly preview = linkedSignal<
+    { file: ImportFile | null; current: ImportPreview | undefined },
+    ImportPreview | null
+  >({
+    source: () => ({
+      file: this.file(),
+      current: this.previewResource.hasValue() ? this.previewResource.value() : undefined,
+    }),
+    computation: ({ file, current }, previous) => {
+      if (!file) return null;
+      if (current) return current;
+      return previous?.source.file === file ? previous.value : null;
+    },
   });
 
-  protected readonly preview = computed(() => {
-    const parsed = this.parsed();
-    return parsed && 'preview' in parsed ? parsed.preview : null;
+  /** The preview matches the current file and mapping; saving uses exactly what is shown. */
+  protected readonly current = computed(() => this.previewResource.hasValue());
+
+  protected readonly reading = computed(
+    () => this.previewResource.isLoading() && this.preview() === null,
+  );
+
+  protected readonly updating = computed(
+    () => this.previewResource.isLoading() && this.preview() !== null,
+  );
+
+  /**
+   * Mapping-independent, so loaded once per file, after its first preview: two workers on one big
+   * file at once would double the peak memory.
+   */
+  private readonly candidatesResource = resource({
+    params: () => (this.preview() ? (this.file() ?? undefined) : undefined),
+    loader: ({ params, abortSignal }) =>
+      this.store.loadFieldCandidates(params, { signal: abortSignal }),
   });
+
+  protected readonly fieldCandidates = computed(() =>
+    this.candidatesResource.hasValue() ? this.candidatesResource.value() : NO_CANDIDATES,
+  );
 
   protected readonly error = computed(() => {
-    const parsed = this.parsed();
+    const parseError = this.previewResource.error();
+    const candidatesError = this.candidatesResource.error();
     return (
-      this.saveError() ?? this.readError() ?? (parsed && 'error' in parsed ? parsed.error : null)
+      this.saveError() ??
+      this.readError() ??
+      (parseError === undefined ? null : messageOf(parseError)) ??
+      (candidatesError === undefined
+        ? null
+        : `Field candidates could not be read: ${messageOf(candidatesError)}`)
     );
   });
 
@@ -144,8 +181,9 @@ export class ImportPage {
 
   protected async save(): Promise<void> {
     const file = this.file();
-    // The button stays focusable while busy (aria-disabled), so a second submit is ignored here.
-    if (!file || this.busy()) {
+    // The button stays focusable while busy or while a new mapping is parsed (aria-disabled), so a
+    // submit then is ignored here: the sprint list on screen may not match the new mapping yet.
+    if (!file || this.busy() || !this.current()) {
       return;
     }
     this.busy.set(true);

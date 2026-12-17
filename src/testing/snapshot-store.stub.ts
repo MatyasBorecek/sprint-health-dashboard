@@ -57,8 +57,11 @@ export function aSnapshotStoreStub(
     config: { value: config, hasValue: () => config() !== undefined },
     latest: computed(() => (listError() === undefined ? (list()?.[0] ?? null) : null)),
     version: version.asReadonly(),
-    preview: vi.fn((): ImportPreview => anImportPreview()),
-    fieldCandidates: vi.fn((): FieldCandidates => ({ storyPoints: [], sprint: [] })),
+    loadPreview: vi.fn(async (): Promise<ImportPreview> => anImportPreview()),
+    loadFieldCandidates: vi.fn(async (): Promise<FieldCandidates> => ({
+      storyPoints: [],
+      sprint: [],
+    })),
     importFile: vi.fn(async () => ({ id: 'new-id' })),
     loadReport: vi.fn(async (): Promise<SnapshotReport | undefined> => init.report),
     delete: vi.fn(async (id: string) => {
