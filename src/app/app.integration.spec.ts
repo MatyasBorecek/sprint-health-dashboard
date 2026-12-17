@@ -2,12 +2,13 @@ import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { deleteDB } from 'idb';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '../testing/axe';
 import { SPRINT_EXPORT_JSON } from '../testing/fixtures/sprint-export.fixture';
 import { App } from './app';
 import { routes } from './app.routes';
 import { APP_DB, CLOCK, ID_GENERATOR, openAppDb } from './data-access';
+import { DEFAULT_HEALTH_CONFIG } from './domain';
 
 /**
  * The real app end to end: real routes, real store and repositories over fake-indexeddb, a real
@@ -31,7 +32,10 @@ describe('App (integrated)', () => {
   });
 
   afterEach(async () => {
-    (await TestBed.inject(APP_DB)).close();
+    const db = await TestBed.inject(APP_DB);
+    // Destroy the app first so no component or resource touches the database while it closes.
+    TestBed.resetTestingModule();
+    db.close();
     await deleteDB(dbName);
   });
 
@@ -39,15 +43,17 @@ describe('App (integrated)', () => {
     const fixture = TestBed.createComponent(App);
     const el = fixture.nativeElement as HTMLElement;
     const router = TestBed.inject(Router);
-    /** IndexedDB callbacks are macrotasks Angular does not track; poll until the screen shows it. */
-    const until = async (done: () => boolean, what: string) => {
-      for (let i = 0; i < 100; i++) {
-        await fixture.whenStable();
-        if (done()) return;
-        await new Promise((resolve) => setTimeout(resolve, 5));
-      }
-      throw new Error(`Timed out waiting for ${what}; page: ${el.textContent}`);
-    };
+    /** IndexedDB callbacks are macrotasks Angular does not track; wait until the screen shows it. */
+    const until = (done: () => boolean, what: string) =>
+      vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          if (!done()) {
+            throw new Error(`Timed out waiting for ${what}; page: ${el.textContent}`);
+          }
+        },
+        { timeout: 3000, interval: 10 },
+      );
     const h1 = () => el.querySelector('h1')?.textContent?.trim() ?? '';
     const go = async (url: string, heading: string) => {
       await router.navigateByUrl(url);
@@ -61,7 +67,21 @@ describe('App (integrated)', () => {
       target.click();
       await fixture.whenStable();
     };
-    return { fixture, el, router, until, h1, go, button, click };
+    const field = (selector: string) => el.querySelector<HTMLInputElement>(selector)!;
+    const type = (selector: string, value: string) => {
+      field(selector).value = value;
+      field(selector).dispatchEvent(new Event('input'));
+    };
+    return { fixture, el, router, until, h1, go, button, click, field, type };
+  }
+
+  async function clearAll(app: Awaited<ReturnType<typeof start>>) {
+    await app.click('Clear all data…');
+    await app.click('Yes, delete everything');
+    await app.until(
+      () => app.el.querySelector('app-stored-imports .status')!.textContent!.includes('deleted'),
+      'the clear-all confirmation',
+    );
   }
 
   async function importFixture(app: Awaited<ReturnType<typeof start>>, id = 'snap-1') {
@@ -116,7 +136,10 @@ describe('App (integrated)', () => {
     await importFixture(app, 'snap-2');
 
     await app.go('/trends', 'Trends');
-    await app.until(() => app.el.querySelector('[role="status"]') === null, 'the trends');
+    await app.until(
+      () => app.el.querySelector('#range-from, app-line-chart') !== null,
+      'the range picker or a chart',
+    );
 
     expect(app.el.querySelector('#range-from')).not.toBeNull();
     expect(app.el.querySelectorAll('app-line-chart').length).toBeGreaterThan(0);
@@ -136,5 +159,35 @@ describe('App (integrated)', () => {
     expect(app.el.querySelector('nav a[href="/sprints/snap-1"]')).toBeNull();
     await app.go('/sprints/snap-1', 'Import not found');
     await expectNoAxeViolations(app.el, { page: true });
+  });
+
+  it('shows the default rules after clearing all data when other rules were saved', async () => {
+    const app = await start();
+    await app.go('/import', 'Import');
+    app.type('#rule-prefix', 'cause:');
+    await app.click('Save rules');
+    await app.until(
+      () => app.el.querySelector('app-rule-settings .status')!.textContent!.includes('saved'),
+      'the saved rules',
+    );
+
+    await clearAll(app);
+
+    expect(app.field('#rule-prefix').value).toBe(DEFAULT_HEALTH_CONFIG.rootCause.labelPrefix);
+  });
+
+  it('drops unsaved rule edits after clearing all data when the stored rules are the defaults', async () => {
+    const app = await start();
+    await app.go('/import', 'Import');
+    await app.until(
+      () => app.field('#rule-prefix').value === DEFAULT_HEALTH_CONFIG.rootCause.labelPrefix,
+      'the stored rules in the form',
+    );
+    app.type('#rule-prefix', 'cause:');
+    await app.fixture.whenStable();
+
+    await clearAll(app);
+
+    expect(app.field('#rule-prefix').value).toBe(DEFAULT_HEALTH_CONFIG.rootCause.labelPrefix);
   });
 });
