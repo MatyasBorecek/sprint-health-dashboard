@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.axis line {
+  stroke: var(--border);
+}
+.axis text,
+.tooltip {
+  font-size: 10px;
+  dominant-baseline: middle;
+}
+.axis text {
+  fill: var(--text-muted);
+  text-anchor: end;
+}
+.tooltip {
+  fill: var(--text);
+  font-weight: 600;
+  text-anchor: middle;
+}
+.line {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 2;
+}
+.point {
+  fill: var(--surface);
+  stroke: var(--link);
+  stroke-width: 2;
+}
+.point:focus {
+  outline: none;
+}
+.point:focus-visible {
+  fill: var(--focus);
+  stroke: var(--text);
+  r: 6;
+}

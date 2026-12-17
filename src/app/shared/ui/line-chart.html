@@ -1,0 +1,41 @@
+<svg
+  role="group"
+  [attr.viewBox]="viewBox"
+  [attr.aria-labelledby]="titleId"
+  [attr.aria-describedby]="descId"
+>
+  <title [id]="titleId">{{ title() }}</title>
+  <desc [id]="descId">{{ description() }}</desc>
+  <g class="axis" aria-hidden="true">
+    <line [attr.x1]="box.left" [attr.x2]="axisRight" [attr.y1]="axisTop" [attr.y2]="axisTop" />
+    <line
+      [attr.x1]="box.left"
+      [attr.x2]="axisRight"
+      [attr.y1]="axisBottom"
+      [attr.y2]="axisBottom"
+    />
+    <text [attr.x]="labelX" [attr.y]="axisTop">{{ geometry().yTop }}</text>
+    <text [attr.x]="labelX" [attr.y]="axisBottom">{{ geometry().yBottom }}</text>
+  </g>
+  <path class="line" [attr.d]="geometry().path" />
+  @for (dot of geometry().dots; track $index) {
+    <circle
+      #point
+      class="point"
+      role="img"
+      r="4"
+      [attr.cx]="dot.x"
+      [attr.cy]="dot.y"
+      [attr.tabindex]="$index === active() ? 0 : -1"
+      [attr.aria-label]="pointLabels()[$index]"
+      (focus)="focused.set($index)"
+      (blur)="focused.set(null)"
+      (keydown)="onKeydown($event, $index)"
+    />
+  }
+  @if (tooltip(); as tip) {
+    <text class="tooltip" aria-hidden="true" [attr.x]="tip.x" [attr.y]="tip.y">
+      {{ tip.text }}
+    </text>
+  }
+</svg>
