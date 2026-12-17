@@ -3,30 +3,73 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
   input,
   resource,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { debounceTime, map } from 'rxjs';
 import { SnapshotStore } from '../../data-access/snapshot.store';
-import { Issue, issuesInSprint } from '../../domain';
-import { SeverityBadge } from '../../shared/ui';
+import {
+  EMPTY_ISSUE_FILTER,
+  filterIssueRows,
+  HEALTH_CHECKS,
+  ISSUE_TYPES,
+  IssueFilter,
+  issueFilterFromParams,
+  issueFilterToParams,
+  IssueRow,
+  IssueType,
+  rootCauseBreakdown,
+  sameIssueFilter,
+  Severity,
+  SEVERITIES,
+  sprintIssueRows,
+} from '../../domain';
+import { BarChart, SeverityBadge } from '../../shared/ui';
+
+const CHECK_IDS = HEALTH_CHECKS.map((check) => check.id);
+const SEVERITY_LABELS: Record<Severity, string> = {
+  critical: 'Critical',
+  warning: 'Warning',
+  ok: 'OK (no findings)',
+};
 
 @Component({
   selector: 'app-sprint-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, SeverityBadge],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, SeverityBadge, BarChart],
   templateUrl: './sprint-page.html',
   styleUrl: './sprint-page.scss',
 })
 export class SprintPage {
   readonly snapshotId = input.required<string>();
+  /** Filter query params (bound by the router; absent = undefined, repeated = string[]). */
+  readonly q = input<unknown>();
+  readonly type = input<unknown>();
+  readonly severity = input<unknown>();
+  readonly check = input<unknown>();
 
   private readonly store = inject(SnapshotStore);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('search');
+  /** The filter this page last wrote to the URL, so its own echo does not overwrite fresh typing. */
+  private lastNavigated: IssueFilter | null = null;
+
+  protected readonly typeOptions = ISSUE_TYPES;
+  protected readonly severityOptions = SEVERITIES.map((value) => ({
+    value,
+    label: SEVERITY_LABELS[value],
+  }));
+  protected readonly checkOptions = HEALTH_CHECKS.map(({ id, title }) => ({ id, title }));
 
   protected readonly data = resource({
     params: () => this.snapshotId(),
@@ -34,58 +77,97 @@ export class SprintPage {
   });
 
   protected readonly filters = this.fb.group({
-    search: '',
-    type: '',
-    flagged: false,
+    text: '',
+    type: this.fb.control<IssueType | ''>(''),
+    severity: this.fb.control<Severity | ''>(''),
+    check: '',
   });
 
-  private readonly search = toSignal(
-    this.filters.controls.search.valueChanges.pipe(debounceTime(200), distinctUntilChanged()),
-    { initialValue: '' },
+  /** The URL is the source of truth for the table: shareable, and the back button restores it. */
+  protected readonly urlFilter = computed(() =>
+    issueFilterFromParams(
+      { q: this.q(), type: this.type(), severity: this.severity(), check: this.check() },
+      CHECK_IDS,
+    ),
   );
-  private readonly type = toSignal(this.filters.controls.type.valueChanges, { initialValue: '' });
-  private readonly flagged = toSignal(this.filters.controls.flagged.valueChanges, {
-    initialValue: false,
-  });
+
+  protected readonly filterParams = computed(() => issueFilterToParams(this.urlFilter()));
+
+  /**
+   * What the user settled on in the form; null until they first edit it. URL → form writes use
+   * `emitEvent: false`, so only user edits (and the page's own buttons) pass through here.
+   */
+  private readonly formFilter = toSignal<IssueFilter | null>(
+    this.filters.valueChanges.pipe(
+      map(() => this.filters.getRawValue()),
+      debounceTime(200),
+    ),
+    { initialValue: null },
+  );
 
   protected readonly title = computed(() => {
     const value = this.data.value();
     return value ? (value.report.sprintName ?? value.snapshot.fileName) : '';
   });
 
-  protected readonly sprintIssues = computed<readonly Issue[]>(() => {
+  private readonly allRows = computed<readonly IssueRow[]>(() => {
     const value = this.data.value();
-    return value ? issuesInSprint(value.snapshot.issues, value.snapshot.sprintName) : [];
+    return value ? sprintIssueRows(value.snapshot, value.report) : [];
   });
 
-  protected readonly findingCounts = computed(() => {
-    const counts = new Map<string, number>();
-    for (const result of this.data.value()?.report.results ?? []) {
-      for (const finding of result.findings) {
-        counts.set(finding.issueKey, (counts.get(finding.issueKey) ?? 0) + 1);
-      }
-    }
-    return counts;
-  });
-
-  protected readonly typeOptions = computed(() =>
-    [...new Set(this.sprintIssues().map((issue) => issue.type))].sort(),
+  protected readonly totalCount = computed(() => this.allRows().length);
+  protected readonly rows = computed(() => filterIssueRows(this.allRows(), this.urlFilter()));
+  protected readonly isFiltered = computed(
+    () => !sameIssueFilter(this.urlFilter(), EMPTY_ISSUE_FILTER),
   );
 
-  protected readonly rows = computed(() => {
-    const text = this.search().trim().toLowerCase();
-    const type = this.type();
-    const flagged = this.flagged();
-    const counts = this.findingCounts();
-    return this.sprintIssues()
-      .filter(
-        (issue) =>
-          (!text ||
-            issue.key.toLowerCase().includes(text) ||
-            issue.summary.toLowerCase().includes(text)) &&
-          (!type || issue.type === type) &&
-          (!flagged || (counts.get(issue.key) ?? 0) > 0),
-      )
-      .map((issue) => ({ issue, findings: counts.get(issue.key) ?? 0 }));
+  protected readonly cards = computed(() =>
+    (this.data.value()?.report.results ?? []).map((result) => ({
+      ...result,
+      headingId: `check-${result.checkId}`,
+      findingsLabel:
+        result.findings.length === 1 ? '1 finding' : `${result.findings.length} findings`,
+      metricList: Object.entries(result.metrics).map(([key, value]) => ({ key, value })),
+    })),
+  );
+
+  protected readonly rootCauses = computed(() => {
+    const report = this.data.value()?.report;
+    return report ? rootCauseBreakdown(report) : [];
   });
+
+  constructor() {
+    // Form → URL. A new history entry per settled filter, so the back button steps through them.
+    effect(() => {
+      const filter = this.formFilter();
+      if (filter && !sameIssueFilter(filter, untracked(this.urlFilter))) {
+        this.lastNavigated = filter;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: issueFilterToParams(filter),
+        });
+      }
+    });
+
+    // URL → form: the initial load of a shared link, and back/forward navigation. Skips the echo of
+    // the page's own write, which may arrive after the user has typed further.
+    effect(() => {
+      const url = this.urlFilter();
+      const echo = this.lastNavigated !== null && sameIssueFilter(url, this.lastNavigated);
+      this.lastNavigated = null;
+      if (!echo) {
+        this.filters.setValue({ ...url }, { emitEvent: false });
+      }
+    });
+  }
+
+  protected showCheck(checkId: string): void {
+    this.filters.setValue({ ...EMPTY_ISSUE_FILTER, check: checkId });
+  }
+
+  protected clearFilters(): void {
+    this.filters.setValue({ ...EMPTY_ISSUE_FILTER });
+    // The button disappears once the URL is clear; keep keyboard focus in the filter bar.
+    this.searchInput().nativeElement.focus();
+  }
 }

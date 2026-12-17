@@ -1,7 +1,17 @@
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
+}
+
+.overall {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: 600;
 }
 
 .meta,
@@ -35,6 +45,43 @@
   }
 }
 
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+
+  div {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  dt {
+    color: var(--text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.link-button {
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.causes {
+  max-width: 40rem;
+  margin-block: var(--space-6);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -46,9 +93,17 @@
     flex-direction: column;
     gap: var(--space-1);
   }
+}
 
-  .inline {
-    flex-direction: row;
-    align-items: center;
-  }
+.label {
+  display: inline-block;
+  margin: 0 var(--space-1) var(--space-1) 0;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+
+.findings {
+  white-space: nowrap;
 }
