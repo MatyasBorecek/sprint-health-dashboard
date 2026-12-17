@@ -23,5 +23,11 @@
   </nav>
 </header>
 <main id="main" #main tabindex="-1">
+  @if (errorMessage(); as message) {
+    <div class="error-banner" role="alert">
+      <p>{{ message }}</p>
+      <button type="button" (click)="dismissError()">Dismiss</button>
+    </div>
+  }
   <router-outlet />
 </main>

@@ -1,19 +1,27 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SnapshotStore } from '../../data-access';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { AppErrorHandler } from '../error/app-error-handler';
 import { Shell } from './shell';
 
-@Component({ template: '<h1 tabindex="-1">Page A</h1>' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Page A</h1>',
+})
 class PageA {}
 
-@Component({ template: '<h1 tabindex="-1">Page B</h1><input aria-label="Filter" />' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<h1 tabindex="-1">Page B</h1><input aria-label="Filter" />',
+})
 class PageB {}
 
 /** A page that renders its heading only once its data has loaded, like the sprint page. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (loaded()) {
     <h1 tabindex="-1">Late page</h1>
   }`,
@@ -25,6 +33,7 @@ class LatePage {
 
 /** A page that shows a loading note first and its heading only after that. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@switch (step()) {
     @case ('loading') {
       <p>Loading…</p>
@@ -152,5 +161,52 @@ describe('Shell', () => {
       a.textContent?.trim(),
     );
     expect(current).toEqual(['Import']);
+  });
+
+  describe('error alert', () => {
+    async function renderWithError() {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const shell = await renderShell();
+      TestBed.inject(AppErrorHandler).handleError(new Error('boom'));
+      await shell.fixture.whenStable();
+      return shell;
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('shows no alert while nothing has gone wrong', async () => {
+      const { el } = await renderShell();
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('shows the message of an uncaught error in an alert', async () => {
+      const { el } = await renderWithError();
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain('Something went wrong');
+    });
+
+    it('hides the alert and moves focus to the page heading when dismissed', async () => {
+      const { el, fixture } = await renderWithError();
+      el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+      await fixture.whenStable();
+
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+      expect(document.activeElement?.textContent).toBe('Page A');
+    });
+
+    it('moves focus to <main> on dismiss when the page has no heading yet', async () => {
+      LatePage.loaded.set(false);
+      const { el, fixture, go } = await renderWithError();
+      await go('/late');
+      el.querySelector<HTMLButtonElement>('[role="alert"] button')!.focus();
+      el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(el.querySelector('main'));
+    });
+
+    it('passes the page-level axe rules while the alert shows', async () => {
+      const { el } = await renderWithError();
+      await expectNoAxeViolations(el, { page: true });
+    });
   });
 });

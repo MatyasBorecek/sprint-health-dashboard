@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -15,7 +15,10 @@ import {
 } from '../../domain';
 import { TicketPage } from './ticket-page';
 
-@Component({ template: 'sprint' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: 'sprint',
+})
 class SprintStub {}
 
 function snapshotOf(issues: Issue[]): ImportSnapshot {

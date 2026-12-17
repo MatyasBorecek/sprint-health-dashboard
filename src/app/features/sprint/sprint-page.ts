@@ -145,6 +145,7 @@ export class SprintPage {
 
   constructor() {
     // Form → URL. A new history entry per settled filter, so the back button steps through them.
+    // 'manual' scroll: same page, so the router must not jump to the top while the user filters.
     effect(() => {
       const filter = this.formFilter();
       if (filter && !sameIssueFilter(filter, untracked(this.urlFilter))) {
@@ -152,6 +153,7 @@ export class SprintPage {
         void this.router.navigate([], {
           relativeTo: this.route,
           queryParams: issueFilterToParams(filter),
+          scroll: 'manual',
         });
       }
     });

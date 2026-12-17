@@ -184,6 +184,12 @@ loading again. After
 "Clear all data" the import page also resets the rule settings form to the defaults (`StoredImports`
 emits `cleared`), since the stored rules may already have equalled the defaults and so not change.
 
+Errors a page expects (a failed `resource()` read, a malformed export) are shown by that page. Anything
+uncaught ends in `AppErrorHandler` (`core/error`, provided as Angular's `ErrorHandler`; window errors and
+unhandled rejections reach it through `provideBrowserGlobalErrorListeners()`). It logs the error with
+`console.error` and sets a generic message (never the error text, which may quote Jira data) that the
+shell shows in a dismissible `role="alert"` banner at the top of `<main>`.
+
 ## Angular choices
 
 | Topic            | Choice                                                                                    |
@@ -232,7 +238,10 @@ grid). Form controls keep the browser's own borders, so WCAG 1.4.11 does not app
 (`aria-disabled`, `opacity: 0.6`) count as inactive controls, which have no contrast requirement.
 
 Keyboard: the skip link is the first tab stop and moves to `<main tabindex="-1">`. Focus moves to the
-page `<h1>` after in-app navigation. `:focus-visible` gives a 2px `--focus` outline everywhere. Only
+page `<h1>` after in-app navigation, without scrolling: the router scrolls a new page to the top and
+restores the old position on back/forward (`withInMemoryScrolling`). A page that renders after its
+data loads gets that position again from the shell once its `<h1>` appears; query-param-only
+navigations (filters) do not scroll. `:focus-visible` gives a 2px `--focus` outline everywhere. Only
 `main` (focused by script) and the chart points, which use a filled, larger dot on `:focus-visible`
 instead, turn the outline off. Chart points are one tab stop (roving tabindex, arrows / Home / End).
 The current nav link has `aria-current="page"`. Errors use `role="alert"`. Loading text goes into a

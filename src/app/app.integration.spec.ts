@@ -130,6 +130,15 @@ describe('App (integrated)', () => {
     expect(app.router.url).toBe('/sprints/snap-1');
   });
 
+  it('sends an unknown URL to the newest import', async () => {
+    const app = await start();
+    await importFixture(app);
+    await app.go('/trends', 'Trends');
+
+    await app.go('/no/such/page', 'Sprint 42');
+    expect(app.router.url).toBe('/sprints/snap-1');
+  });
+
   it('shows trends across two imports', async () => {
     const app = await start();
     await importFixture(app);
