@@ -1,11 +1,18 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { anIssue } from '../../../testing/issue.builder';
-import { SnapshotStore } from '../../data-access/snapshot.store';
-import { buildHealthReport, DEFAULT_HEALTH_CONFIG, ImportSnapshot, Issue } from '../../domain';
+import { SnapshotReport, SnapshotStore } from '../../data-access/snapshot.store';
+import {
+  buildHealthReport,
+  DEFAULT_HEALTH_CONFIG,
+  HealthConfig,
+  ImportSnapshot,
+  Issue,
+} from '../../domain';
 import { SprintPage } from './sprint-page';
 
 @Component({ template: 'ticket' })
@@ -23,7 +30,22 @@ function snapshotOf(issues: Issue[] = [anIssue()]): ImportSnapshot {
   };
 }
 
-async function render(snapshot: ImportSnapshot | undefined, url = '/sprints/snap-1') {
+const reportOf = (snapshot: ImportSnapshot, config = DEFAULT_HEALTH_CONFIG): SnapshotReport => ({
+  snapshot,
+  report: buildHealthReport(snapshot, config),
+});
+
+/** `snapshot` = what the store returns; a function = a custom loader (errors, changing data). */
+async function render(
+  snapshot: ImportSnapshot | undefined | (() => Promise<SnapshotReport | undefined>),
+  url = '/sprints/snap-1',
+) {
+  const store = {
+    version: signal(0),
+    loadReport: vi.fn(
+      typeof snapshot === 'function' ? snapshot : async () => snapshot && reportOf(snapshot),
+    ),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideRouter(
@@ -33,19 +55,13 @@ async function render(snapshot: ImportSnapshot | undefined, url = '/sprints/snap
         ],
         withComponentInputBinding(),
       ),
-      {
-        provide: SnapshotStore,
-        useValue: {
-          loadReport: async () =>
-            snapshot && { snapshot, report: buildHealthReport(snapshot, DEFAULT_HEALTH_CONFIG) },
-        },
-      },
+      { provide: SnapshotStore, useValue: store },
     ],
   });
   const harness = await RouterTestingHarness.create();
   await harness.navigateByUrl(url, SprintPage);
   await settle(harness);
-  return { harness, el: harness.routeNativeElement as HTMLElement };
+  return { harness, store, el: harness.routeNativeElement as HTMLElement };
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -121,6 +137,51 @@ describe('SprintPage', () => {
       const { el } = await render(undefined);
       expect(el.querySelector('h1')?.textContent).toContain('not found');
       expect(el.querySelector('table')).toBeNull();
+    });
+
+    it('shows an alert when the import cannot be loaded', async () => {
+      const { el } = await render(async () => {
+        throw new Error('IndexedDB is unavailable');
+      });
+      expect(el.querySelector('[role=alert]')?.textContent).toContain('Could not load');
+      expect(el.querySelector('h1')).toBeNull();
+    });
+
+    it('reloads the report when the stored data changes, e.g. after a rule change', async () => {
+      const issues = [anIssue({ key: 'SHD-1', status: 'Draft' })];
+      const draftApproved = {
+        ...DEFAULT_HEALTH_CONFIG,
+        approval: { ...DEFAULT_HEALTH_CONFIG.approval, unapprovedStatuses: [] },
+      };
+      let config: HealthConfig = DEFAULT_HEALTH_CONFIG;
+      const { harness, store, el } = await render(async () => reportOf(snapshotOf(issues), config));
+      const badge = () => el.querySelector('.overall app-severity-badge')?.textContent;
+      const before = badge();
+
+      config = draftApproved;
+      store.version.update((v) => v + 1);
+      await settle(harness);
+
+      expect(store.loadReport).toHaveBeenCalledTimes(2);
+      expect(before).not.toBe('OK');
+      expect(badge()).toBe('OK');
+    });
+  });
+
+  describe('accessibility', () => {
+    it('has no axe violations on the overview with findings and a filter applied', async () => {
+      const { el } = await render(sprint(), '/sprints/snap-1?type=bug');
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations on the not-found and error states', async () => {
+      const missing = await render(undefined);
+      await expectNoAxeViolations(missing.el);
+      TestBed.resetTestingModule();
+      const failed = await render(async () => {
+        throw new Error('boom');
+      });
+      await expectNoAxeViolations(failed.el);
     });
   });
 

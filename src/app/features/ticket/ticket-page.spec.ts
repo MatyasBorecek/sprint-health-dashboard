@@ -1,18 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { anIssue } from '../../../testing/issue.builder';
-import { SnapshotStore } from '../../data-access/snapshot.store';
-import { buildHealthReport, DEFAULT_HEALTH_CONFIG, ImportSnapshot, Issue } from '../../domain';
+import { SnapshotReport, SnapshotStore } from '../../data-access/snapshot.store';
+import {
+  buildHealthReport,
+  DEFAULT_HEALTH_CONFIG,
+  HealthConfig,
+  ImportSnapshot,
+  Issue,
+} from '../../domain';
 import { TicketPage } from './ticket-page';
 
 @Component({ template: 'sprint' })
 class SprintStub {}
 
-async function render(issues: Issue[], url: string) {
-  const snapshot: ImportSnapshot = {
+function snapshotOf(issues: Issue[]): ImportSnapshot {
+  return {
     id: 'snap-1',
     importedAt: '2026-12-02T10:00:00.000Z',
     fileName: 'export.json',
@@ -20,6 +27,19 @@ async function render(issues: Issue[], url: string) {
     sprintName: 'Sprint 42',
     issues,
     warnings: [],
+  };
+}
+
+const reportOf = (issues: Issue[], config = DEFAULT_HEALTH_CONFIG): SnapshotReport => {
+  const snapshot = snapshotOf(issues);
+  return { snapshot, report: buildHealthReport(snapshot, config) };
+};
+
+/** `issues` = the stored import; a function = a custom loader (errors, unknown import, changes). */
+async function render(issues: Issue[] | (() => Promise<SnapshotReport | undefined>), url: string) {
+  const store = {
+    version: signal(0),
+    loadReport: vi.fn(typeof issues === 'function' ? issues : async () => reportOf(issues)),
   };
   TestBed.configureTestingModule({
     providers: [
@@ -30,22 +50,14 @@ async function render(issues: Issue[], url: string) {
         ],
         withComponentInputBinding(),
       ),
-      {
-        provide: SnapshotStore,
-        useValue: {
-          loadReport: async () => ({
-            snapshot,
-            report: buildHealthReport(snapshot, DEFAULT_HEALTH_CONFIG),
-          }),
-        },
-      },
+      { provide: SnapshotStore, useValue: store },
     ],
   });
   const harness = await RouterTestingHarness.create();
   await harness.navigateByUrl(url, TicketPage);
   await harness.fixture.whenStable();
   harness.fixture.detectChanges();
-  return { harness, el: harness.routeNativeElement as HTMLElement };
+  return { harness, store, el: harness.routeNativeElement as HTMLElement };
 }
 
 const href = (el: HTMLElement, selector: string) =>
@@ -92,6 +104,59 @@ describe('TicketPage', () => {
       expect(el.querySelector('h1')?.textContent).toContain('not found');
       expect(href(el, 'a')).toBe('/sprints/snap-1?type=bug');
       expect(el.querySelector('a[rel=next], a[rel=prev]')).toBeNull();
+    });
+
+    it('says the import is missing, not the ticket, when the import does not exist', async () => {
+      const { el } = await render(async () => undefined, '/sprints/gone/SHD-1');
+      expect(el.querySelector('h1')?.textContent).toBe('Import not found');
+      expect(href(el, 'a')).toBe('/import');
+    });
+
+    it('shows an alert when the import cannot be loaded', async () => {
+      const { el } = await render(async () => {
+        throw new Error('IndexedDB is unavailable');
+      }, '/sprints/snap-1/SHD-1');
+      expect(el.querySelector('[role=alert]')?.textContent).toContain('Could not load');
+      expect(el.querySelector('h1')).toBeNull();
+    });
+
+    it('reloads the findings when the stored data changes, e.g. after a rule change', async () => {
+      const issues = [anIssue({ key: 'SHD-720', status: 'Draft' })];
+      let config: HealthConfig = DEFAULT_HEALTH_CONFIG;
+      const { harness, store, el } = await render(
+        async () => reportOf(issues, config),
+        '/sprints/snap-1/SHD-720',
+      );
+      const before = el.querySelector('.findings')?.textContent;
+
+      config = {
+        ...DEFAULT_HEALTH_CONFIG,
+        approval: { ...DEFAULT_HEALTH_CONFIG.approval, unapprovedStatuses: [] },
+      };
+      store.version.update((v) => v + 1);
+      await harness.fixture.whenStable();
+      harness.fixture.detectChanges();
+
+      expect(before).toContain('Unapproved');
+      expect(el.querySelector('.findings')).toBeNull();
+      expect(el.querySelector('#findings-h + p')?.textContent).toContain('No findings');
+    });
+  });
+
+  describe('accessibility', () => {
+    it('has no axe violations on a ticket with findings, parent and pager', async () => {
+      const parent = anIssue({ key: 'SHD-730', status: 'Draft' });
+      const child = anIssue({ key: 'SHD-731', type: 'subtask', parentKey: 'SHD-730' });
+      const { el } = await render(
+        [anIssue({ key: 'SHD-729' }), parent, child],
+        '/sprints/snap-1/SHD-730',
+      );
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations on the not-found state', async () => {
+      const { el } = await render([anIssue()], '/sprints/snap-1/SHD-999');
+      await expectNoAxeViolations(el);
     });
   });
 

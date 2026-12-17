@@ -4,7 +4,13 @@
   <p role="alert">Could not load this import. Try reloading the page.</p>
 } @else {
   @let issue = this.issue();
-  @if (!issue) {
+  @if (!data.value()) {
+    <h1 tabindex="-1">Import not found</h1>
+    <p>
+      This import does not exist (it may have been deleted).
+      <a routerLink="/import">Import a file</a>
+    </p>
+  } @else if (!issue) {
     <h1 tabindex="-1">Ticket not found</h1>
     <p>
       {{ key() }} is not in this import.

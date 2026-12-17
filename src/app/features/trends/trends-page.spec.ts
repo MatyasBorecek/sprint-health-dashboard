@@ -1,6 +1,8 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { SnapshotStore } from '../../data-access';
 import { TrendPoint, TrendSeries } from '../../domain';
 import { TrendsPage } from './trends-page';
@@ -20,11 +22,9 @@ function series(checkId: string, metric: string, values: number[], offset = 0): 
 }
 
 async function render(load: () => Promise<TrendSeries[]>, { settle = true } = {}) {
+  const store = { version: signal(0), loadTrends: vi.fn(load) };
   TestBed.configureTestingModule({
-    providers: [
-      { provide: SnapshotStore, useValue: { loadTrends: vi.fn(load) } },
-      provideRouter([]),
-    ],
+    providers: [{ provide: SnapshotStore, useValue: store }, provideRouter([])],
   });
   const fixture = TestBed.createComponent(TrendsPage);
   if (settle) {
@@ -33,7 +33,7 @@ async function render(load: () => Promise<TrendSeries[]>, { settle = true } = {}
     fixture.detectChanges();
   }
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, el };
+  return { fixture, el, store };
 }
 
 const renderData = (data: TrendSeries[]) => render(async () => data);
@@ -100,7 +100,7 @@ describe('TrendsPage', () => {
       settle: false,
     });
 
-    expect(el.textContent).toContain('Loading');
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Loading');
   });
 
   it('shows an error when trends cannot be loaded', async () => {
@@ -201,16 +201,30 @@ describe('TrendsPage', () => {
     });
   });
 
+  it('reloads when the stored data changes, e.g. after a rule change or clear-all', async () => {
+    let data = [series('carry-over', 'carriedOver', [1, 2])];
+    const { fixture, el, store } = await render(async () => data);
+    expect(values(el)).toEqual(['1', '2']);
+
+    data = [];
+    store.version.update((v) => v + 1);
+    await fixture.whenStable();
+
+    expect(store.loadTrends).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('svg')).toBeNull();
+    expect(el.textContent).toContain('No imports yet');
+  });
+
   it('re-checks the chosen range when the imports change', async () => {
     let data = [series('carry-over', 'carriedOver', [1, 2, 3])];
-    const { fixture, el } = await render(async () => data);
+    const { fixture, el, store } = await render(async () => data);
     await pick(fixture, el, 'range-from', 's2');
     await pick(fixture, el, 'range-to', 's0');
     expect(el.querySelector('#range-error')).not.toBeNull();
 
     // The later import is deleted: "From" now points nowhere and means "earliest".
     data = [series('carry-over', 'carriedOver', [1, 2])];
-    fixture.componentInstance['trends'].reload();
+    store.version.update((v) => v + 1);
     await fixture.whenStable();
 
     expect(el.querySelector('#range-error')).toBeNull();
@@ -244,5 +258,32 @@ describe('TrendsPage', () => {
 
     expect(el.querySelectorAll('circle.point')).toHaveLength(3);
     expect(el.querySelector('desc')?.textContent).toContain('lowest 0, highest 0');
+  });
+
+  describe('accessibility', () => {
+    it('has no axe violations with charts and the range picker', async () => {
+      const { el } = await renderData([
+        series('carry-over', 'carriedOver', [1, 2, 3]),
+        series('test-debt', 'debt', [0, 2, 1]),
+      ]);
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations with an invalid range', async () => {
+      const { fixture, el } = await renderData([series('carry-over', 'carriedOver', [1, 2, 3])]);
+      await pick(fixture, el, 'range-from', 's2');
+      await pick(fixture, el, 'range-to', 's0');
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations in the empty and error states', async () => {
+      const empty = await renderData([]);
+      await expectNoAxeViolations(empty.el);
+      TestBed.resetTestingModule();
+      const failed = await render(async () => {
+        throw new Error('db gone');
+      });
+      await expectNoAxeViolations(failed.el);
+    });
   });
 });

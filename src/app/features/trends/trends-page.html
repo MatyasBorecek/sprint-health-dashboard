@@ -1,7 +1,7 @@
 <h1 tabindex="-1">Trends</h1>
 
 @if (trends.isLoading()) {
-  <p>Loading…</p>
+  <p role="status">Loading…</p>
 } @else if (trends.error()) {
   <p class="error" role="alert">Trends could not be loaded.</p>
 } @else if (importCount() < 1) {

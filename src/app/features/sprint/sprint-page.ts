@@ -71,9 +71,10 @@ export class SprintPage {
   }));
   protected readonly checkOptions = HEALTH_CHECKS.map(({ id, title }) => ({ id, title }));
 
+  /** Keyed on the store version too: rule changes and clear-all must not leave a stale report. */
   protected readonly data = resource({
-    params: () => this.snapshotId(),
-    loader: ({ params }) => this.store.loadReport(params),
+    params: () => ({ id: this.snapshotId(), version: this.store.version() }),
+    loader: ({ params }) => this.store.loadReport(params.id),
   });
 
   protected readonly filters = this.fb.group({

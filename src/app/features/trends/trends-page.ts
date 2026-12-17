@@ -48,7 +48,11 @@ export class TrendsPage {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly locale = inject(LOCALE_ID);
 
-  protected readonly trends = resource({ loader: () => this.store.loadTrends() });
+  /** Reloads after every store write (import, delete, rule change, clear-all). */
+  protected readonly trends = resource({
+    params: () => this.store.version(),
+    loader: () => this.store.loadTrends(),
+  });
 
   /**
    * "Sprint 42 (12/17/26, 6:58 PM)": the same sprint is often imported more than once, so the
