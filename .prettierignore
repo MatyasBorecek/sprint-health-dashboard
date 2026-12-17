@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+.angular
+package-lock.json
+public/samples
+src/testing/fixtures/sprint-export.fixture.ts

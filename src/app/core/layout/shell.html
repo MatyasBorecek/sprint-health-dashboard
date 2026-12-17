@@ -1,0 +1,27 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="shell-header">
+  <a class="brand" routerLink="/">Sprint Health</a>
+  <nav aria-label="Main">
+    <ul>
+      <li>
+        <a routerLink="/import" routerLinkActive="is-active" ariaCurrentWhenActive="page">Import</a>
+      </li>
+      @if (latest(); as latest) {
+        <li>
+          <a
+            [routerLink]="['/sprints', latest.id]"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            >{{ latest.sprintName ?? latest.fileName }}</a
+          >
+        </li>
+      }
+      <li>
+        <a routerLink="/trends" routerLinkActive="is-active" ariaCurrentWhenActive="page">Trends</a>
+      </li>
+    </ul>
+  </nav>
+</header>
+<main id="main" #main tabindex="-1">
+  <router-outlet />
+</main>

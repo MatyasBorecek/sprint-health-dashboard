@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+figure {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+figcaption {
+  font-weight: 600;
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+
+  path {
+    stroke: var(--link);
+    stroke-width: 2;
+  }
+
+  circle {
+    fill: var(--link);
+  }
+}
+
+.note {
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--sev-critical);
+}

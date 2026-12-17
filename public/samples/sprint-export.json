@@ -1,0 +1,1117 @@
+{
+  "expand": "names,schema",
+  "startAt": 0,
+  "maxResults": 50,
+  "total": 31,
+  "issues": [
+    {
+      "id": "10101",
+      "key": "SHD-101",
+      "fields": {
+        "summary": "Export audit log to CSV",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [
+          {
+            "name": "Reporting"
+          }
+        ],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "parent": {
+          "key": "SHD-132"
+        },
+        "created": "2026-11-02T08:30:00.000+0000",
+        "resolutiondate": "2026-11-12T15:45:00.000+0000",
+        "customfield_10016": 5,
+        "customfield_10020": [
+          {
+            "id": 41,
+            "name": "Sprint 41",
+            "state": "closed",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10102",
+      "key": "SHD-102",
+      "fields": {
+        "summary": "Write tests for audit export",
+        "issuetype": {
+          "name": "Sub-task",
+          "subtask": true
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "parent": {
+          "key": "SHD-101"
+        },
+        "created": "2026-11-03T10:00:00.000+0000",
+        "resolutiondate": "2026-11-12T14:00:00.000+0000",
+        "customfield_10016": null,
+        "customfield_10020": [
+          {
+            "id": 41,
+            "name": "Sprint 41",
+            "state": "closed",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10103",
+      "key": "SHD-103",
+      "fields": {
+        "summary": "Add pagination to user list",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "created": "2026-11-02T08:35:00.000+0000",
+        "resolutiondate": "2026-11-13T11:20:00.000+0000",
+        "customfield_10016": 3,
+        "customfield_10020": [
+          {
+            "id": 41,
+            "name": "Sprint 41",
+            "state": "closed",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10104",
+      "key": "SHD-104",
+      "fields": {
+        "summary": "Wrong total in invoice footer",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "root-cause:code"
+        ],
+        "components": [
+          {
+            "name": "Billing"
+          }
+        ],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-11-05T13:00:00.000+0000",
+        "resolutiondate": "2026-11-09T16:10:00.000+0000",
+        "customfield_10016": 2,
+        "customfield_10020": [
+          {
+            "id": 41,
+            "name": "Sprint 41",
+            "state": "closed",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10105",
+      "key": "SHD-105",
+      "fields": {
+        "summary": "Bulk import of project members",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "In Progress",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [
+          {
+            "name": "Admin"
+          }
+        ],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "parent": {
+          "key": "SHD-132"
+        },
+        "created": "2026-11-04T09:15:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 8,
+        "customfield_10020": [
+          {
+            "id": 41,
+            "name": "Sprint 41",
+            "state": "closed",
+            "boardId": 7
+          },
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10110",
+      "key": "SHD-110",
+      "fields": {
+        "summary": "Draft: notification preferences",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Draft",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-12-01T09:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 3,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10111",
+      "key": "SHD-111",
+      "fields": {
+        "summary": "Analyse SSO providers",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Analysis",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "created": "2026-12-01T09:05:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 5,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10112",
+      "key": "SHD-112",
+      "fields": {
+        "summary": "Dark mode for settings",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Waiting for Approval",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "parent": {
+          "key": "SHD-132"
+        },
+        "created": "2026-12-01T09:10:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 2,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10113",
+      "key": "SHD-113",
+      "fields": {
+        "summary": "Fix \"export\", then retry the upload, please",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Open",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": null,
+        "created": "2026-12-02T10:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 3,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10114",
+      "key": "SHD-114",
+      "fields": {
+        "summary": "Ready: webhook retries",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Ready for Development",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [
+          {
+            "name": "Integrations"
+          }
+        ],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "created": "2026-12-02T10:30:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 5,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10115",
+      "key": "SHD-115",
+      "fields": {
+        "summary": "Search across projects",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "In Progress",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [
+          {
+            "name": "Search"
+          },
+          {
+            "name": "Admin"
+          }
+        ],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "parent": {
+          "key": "SHD-132"
+        },
+        "created": "2026-12-02T11:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 8,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10116",
+      "key": "SHD-116",
+      "fields": {
+        "summary": "Rate limiting for public API",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Code Review",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "labels": [
+          "approved",
+          "test-debt"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-12-02T11:30:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 3,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10117",
+      "key": "SHD-117",
+      "fields": {
+        "summary": "Passwordless login",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [
+          {
+            "name": "Auth"
+          }
+        ],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "created": "2026-12-01T12:00:00.000+0000",
+        "resolutiondate": "2026-12-10T10:30:00.000+0000",
+        "customfield_10016": 5,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10118",
+      "key": "SHD-118",
+      "fields": {
+        "summary": "QA: regression of login flow",
+        "issuetype": {
+          "name": "Sub-task",
+          "subtask": true
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "parent": {
+          "key": "SHD-117"
+        },
+        "created": "2026-12-03T09:00:00.000+0000",
+        "resolutiondate": "2026-12-10T09:45:00.000+0000",
+        "customfield_10016": null,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10119",
+      "key": "SHD-119",
+      "fields": {
+        "summary": "Cache user permissions",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "approved",
+          "no-tests"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "created": "2026-12-01T12:10:00.000+0000",
+        "resolutiondate": "2026-12-09T17:00:00.000+0000",
+        "customfield_10016": 3,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10120",
+      "key": "SHD-120",
+      "fields": {
+        "summary": "Implement permission cache",
+        "issuetype": {
+          "name": "Sub-task",
+          "subtask": true
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "parent": {
+          "key": "SHD-119"
+        },
+        "created": "2026-12-03T09:10:00.000+0000",
+        "resolutiondate": "2026-12-09T16:00:00.000+0000",
+        "customfield_10016": null,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10121",
+      "key": "SHD-121",
+      "fields": {
+        "summary": "Archive closed projects",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-12-01T12:20:00.000+0000",
+        "resolutiondate": "2026-12-08T13:00:00.000+0000",
+        "customfield_10016": 2,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10122",
+      "key": "SHD-122",
+      "fields": {
+        "summary": "Localise email templates",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Ready for Development",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "created": "2026-12-03T14:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": null,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10123",
+      "key": "SHD-123",
+      "fields": {
+        "summary": "Spec contradicts itself on quotas",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "In Progress",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "labels": [
+          "root-cause:spec"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "created": "2026-12-04T08:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 3,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10124",
+      "key": "SHD-124",
+      "fields": {
+        "summary": "Task description missed edge case",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "root-cause:task"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "created": "2026-12-04T08:10:00.000+0000",
+        "resolutiondate": "2026-12-07T12:00:00.000+0000",
+        "customfield_10016": 1,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10125",
+      "key": "SHD-125",
+      "fields": {
+        "summary": "Staging DB out of sync",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "root-cause:env"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-12-04T08:20:00.000+0000",
+        "resolutiondate": "2026-12-05T15:30:00.000+0000",
+        "customfield_10016": 2,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10126",
+      "key": "SHD-126",
+      "fields": {
+        "summary": "Feature works as designed but confuses users",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "Open",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [
+          "root-cause:product"
+        ],
+        "components": [],
+        "assignee": null,
+        "created": "2026-12-05T09:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 2,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10127",
+      "key": "SHD-127",
+      "fields": {
+        "summary": "Intermittent timeout on report page",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "Code Review",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "labels": [
+          "root-cause:unclear"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "created": "2026-12-05T09:10:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 1,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10128",
+      "key": "SHD-128",
+      "fields": {
+        "summary": "Typo in onboarding mail",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "Open",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": null,
+        "created": "2026-12-06T09:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": null,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10129",
+      "key": "SHD-129",
+      "fields": {
+        "summary": "Broken link on dashboard\nsecond line of description",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "In Progress",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "labels": [
+          "regression"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "created": "2026-12-06T09:10:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 1,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10130",
+      "key": "SHD-130",
+      "fields": {
+        "summary": "Crash when avatar is missing",
+        "issuetype": {
+          "name": "Bug",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [
+          "root-cause:weird"
+        ],
+        "components": [],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-12-06T09:20:00.000+0000",
+        "resolutiondate": "2026-12-11T09:00:00.000+0000",
+        "customfield_10016": 1,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10131",
+      "key": "SHD-131",
+      "fields": {
+        "summary": "Rotate staging credentials",
+        "issuetype": {
+          "name": "Task",
+          "subtask": false
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-12-07T09:00:00.000+0000",
+        "resolutiondate": "2026-12-08T09:00:00.000+0000",
+        "customfield_10016": 1,
+        "customfield_10020": [
+          {
+            "id": 42,
+            "name": "Sprint 42",
+            "state": "active",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10132",
+      "key": "SHD-132",
+      "fields": {
+        "summary": "Reporting overhaul",
+        "issuetype": {
+          "name": "Epic",
+          "subtask": false
+        },
+        "status": {
+          "name": "In Progress",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Ada Example"
+        },
+        "created": "2026-10-15T09:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": null,
+        "customfield_10020": null
+      }
+    },
+    {
+      "id": "10140",
+      "key": "SHD-140",
+      "fields": {
+        "summary": "Scheduled report emails",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Ready for Development",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [
+          "approved"
+        ],
+        "components": [
+          {
+            "name": "Reporting"
+          }
+        ],
+        "assignee": {
+          "displayName": "Ben Sample"
+        },
+        "parent": {
+          "key": "SHD-132"
+        },
+        "created": "2026-12-08T09:00:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 5,
+        "customfield_10020": [
+          {
+            "id": 43,
+            "name": "Sprint 43",
+            "state": "future",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10141",
+      "key": "SHD-141",
+      "fields": {
+        "summary": "Draft: usage quotas",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Draft",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": null,
+        "created": "2026-12-08T09:10:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 3,
+        "customfield_10020": [
+          {
+            "id": 43,
+            "name": "Sprint 43",
+            "state": "future",
+            "boardId": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "10142",
+      "key": "SHD-142",
+      "fields": {
+        "summary": "Tenant-level branding",
+        "issuetype": {
+          "name": "Story",
+          "subtask": false
+        },
+        "status": {
+          "name": "Open",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "labels": [],
+        "components": [],
+        "assignee": {
+          "displayName": "Cara Testova"
+        },
+        "created": "2026-12-08T09:20:00.000+0000",
+        "resolutiondate": null,
+        "customfield_10016": 2,
+        "customfield_10020": [
+          {
+            "id": 43,
+            "name": "Sprint 43",
+            "state": "future",
+            "boardId": 7
+          }
+        ]
+      }
+    }
+  ]
+}

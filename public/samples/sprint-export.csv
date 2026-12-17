@@ -1,0 +1,33 @@
+Summary,Issue key,Issue id,Issue Type,Status,Status Category,Project key,Assignee,Created,Resolved,Parent id,Parent,Labels,Labels,Sprint,Sprint,Component/s,Component/s,Custom field (Story point estimate)
+Export audit log to CSV,SHD-101,10101,Story,Done,Done,SHD,Ada Example,02/Nov/26 8:30 AM,12/Nov/26 3:45 PM,10132,SHD-132,approved,,Sprint 41,,Reporting,,5
+Write tests for audit export,SHD-102,10102,Sub-task,Done,Done,SHD,Ben Sample,03/Nov/26 10:00 AM,12/Nov/26 2:00 PM,10101,SHD-101,,,Sprint 41,,,,
+Add pagination to user list,SHD-103,10103,Story,Done,Done,SHD,Ben Sample,02/Nov/26 8:35 AM,13/Nov/26 11:20 AM,,,approved,,Sprint 41,,,,3
+Wrong total in invoice footer,SHD-104,10104,Bug,Done,Done,SHD,Cara Testova,05/Nov/26 1:00 PM,09/Nov/26 4:10 PM,,,root-cause:code,,Sprint 41,,Billing,,2
+Bulk import of project members,SHD-105,10105,Story,In Progress,In Progress,SHD,Ada Example,04/Nov/26 9:15 AM,,10132,SHD-132,approved,,Sprint 41,Sprint 42,Admin,,8
+Draft: notification preferences,SHD-110,10110,Story,Draft,To Do,SHD,Cara Testova,01/Dec/26 9:00 AM,,,,,,Sprint 42,,,,3
+Analyse SSO providers,SHD-111,10111,Story,Analysis,To Do,SHD,Ben Sample,01/Dec/26 9:05 AM,,,,,,Sprint 42,,,,5
+Dark mode for settings,SHD-112,10112,Story,Waiting for Approval,To Do,SHD,Ada Example,01/Dec/26 9:10 AM,,10132,SHD-132,,,Sprint 42,,,,2
+"Fix ""export"", then retry the upload, please",SHD-113,10113,Story,Open,To Do,SHD,,02/Dec/26 10:00 AM,,,,,,Sprint 42,,,,3
+Ready: webhook retries,SHD-114,10114,Story,Ready for Development,To Do,SHD,Ben Sample,02/Dec/26 10:30 AM,,,,approved,,Sprint 42,,Integrations,,5
+Search across projects,SHD-115,10115,Story,In Progress,In Progress,SHD,Ada Example,02/Dec/26 11:00 AM,,10132,SHD-132,approved,,Sprint 42,,Search,Admin,8
+Rate limiting for public API,SHD-116,10116,Story,Code Review,In Progress,SHD,Cara Testova,02/Dec/26 11:30 AM,,,,approved,test-debt,Sprint 42,,,,3
+Passwordless login,SHD-117,10117,Story,Done,Done,SHD,Ada Example,01/Dec/26 12:00 PM,10/Dec/26 10:30 AM,,,approved,,Sprint 42,,Auth,,5
+QA: regression of login flow,SHD-118,10118,Sub-task,Done,Done,SHD,Ben Sample,03/Dec/26 9:00 AM,10/Dec/26 9:45 AM,10117,SHD-117,,,Sprint 42,,,,
+Cache user permissions,SHD-119,10119,Story,Done,Done,SHD,Ben Sample,01/Dec/26 12:10 PM,09/Dec/26 5:00 PM,,,approved,no-tests,Sprint 42,,,,3
+Implement permission cache,SHD-120,10120,Sub-task,Done,Done,SHD,Ben Sample,03/Dec/26 9:10 AM,09/Dec/26 4:00 PM,10119,SHD-119,,,Sprint 42,,,,
+Archive closed projects,SHD-121,10121,Story,Done,Done,SHD,Cara Testova,01/Dec/26 12:20 PM,08/Dec/26 1:00 PM,,,approved,,Sprint 42,,,,2
+Localise email templates,SHD-122,10122,Story,Ready for Development,To Do,SHD,Ada Example,03/Dec/26 2:00 PM,,,,approved,,Sprint 42,,,,
+Spec contradicts itself on quotas,SHD-123,10123,Bug,In Progress,In Progress,SHD,Ada Example,04/Dec/26 8:00 AM,,,,root-cause:spec,,Sprint 42,,,,3
+Task description missed edge case,SHD-124,10124,Bug,Done,Done,SHD,Ben Sample,04/Dec/26 8:10 AM,07/Dec/26 12:00 PM,,,root-cause:task,,Sprint 42,,,,1
+Staging DB out of sync,SHD-125,10125,Bug,Done,Done,SHD,Cara Testova,04/Dec/26 8:20 AM,05/Dec/26 3:30 PM,,,root-cause:env,,Sprint 42,,,,2
+Feature works as designed but confuses users,SHD-126,10126,Bug,Open,To Do,SHD,,05/Dec/26 9:00 AM,,,,root-cause:product,,Sprint 42,,,,2
+Intermittent timeout on report page,SHD-127,10127,Bug,Code Review,In Progress,SHD,Ada Example,05/Dec/26 9:10 AM,,,,root-cause:unclear,,Sprint 42,,,,1
+Typo in onboarding mail,SHD-128,10128,Bug,Open,To Do,SHD,,06/Dec/26 9:00 AM,,,,,,Sprint 42,,,,
+"Broken link on dashboard
+second line of description",SHD-129,10129,Bug,In Progress,In Progress,SHD,Ben Sample,06/Dec/26 9:10 AM,,,,regression,,Sprint 42,,,,1
+Crash when avatar is missing,SHD-130,10130,Bug,Done,Done,SHD,Cara Testova,06/Dec/26 9:20 AM,11/Dec/26 9:00 AM,,,root-cause:weird,,Sprint 42,,,,1
+Rotate staging credentials,SHD-131,10131,Task,Done,Done,SHD,Cara Testova,07/Dec/26 9:00 AM,08/Dec/26 9:00 AM,,,,,Sprint 42,,,,1
+Reporting overhaul,SHD-132,10132,Epic,In Progress,In Progress,SHD,Ada Example,15/Oct/26 9:00 AM,,,,,,,,,,
+Scheduled report emails,SHD-140,10140,Story,Ready for Development,To Do,SHD,Ben Sample,08/Dec/26 9:00 AM,,10132,SHD-132,approved,,Sprint 43,,Reporting,,5
+Draft: usage quotas,SHD-141,10141,Story,Draft,To Do,SHD,,08/Dec/26 9:10 AM,,,,,,Sprint 43,,,,3
+Tenant-level branding,SHD-142,10142,Story,Open,To Do,SHD,Cara Testova,08/Dec/26 9:20 AM,,,,,,Sprint 43,,,,2

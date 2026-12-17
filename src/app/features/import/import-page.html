@@ -1,0 +1,82 @@
+<h1 tabindex="-1">Import</h1>
+
+<section aria-labelledby="choose-heading">
+  <h2 id="choose-heading">Choose an export</h2>
+  <div
+    class="drop-zone"
+    [class.is-dragging]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)"
+  >
+    <label for="export-file">Jira export (.json or .csv)</label>
+    <input id="export-file" type="file" accept=".json,.csv" (change)="onFileChosen($event)" />
+    <p class="hint">or drop a file here. Files stay in your browser.</p>
+  </div>
+  <p><button type="button" (click)="loadSample()">Load sample data</button></p>
+</section>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (preview(); as p) {
+  <section aria-labelledby="preview-heading" class="preview">
+    <h2 id="preview-heading">Preview</h2>
+    <dl>
+      <dt>Format</dt>
+      <dd>{{ p.format }}</dd>
+      <dt>Issues</dt>
+      <dd>{{ p.issues.length }}</dd>
+    </dl>
+
+    @if (p.warnings.length > 0) {
+      <h3>Warnings ({{ p.warnings.length }})</h3>
+      <ul class="warnings">
+        @for (w of p.warnings; track $index) {
+          <li>{{ w }}</li>
+        }
+      </ul>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label for="sprint-select">Sprint</label>
+      <select id="sprint-select" formControlName="sprint">
+        <option value="">Whole export</option>
+        @for (name of p.sprintNames; track name) {
+          <option [value]="name">{{ name }}</option>
+        }
+      </select>
+      <button type="submit" [disabled]="!canSave()">Save import</button>
+    </form>
+  </section>
+}
+
+<section aria-labelledby="stored-heading">
+  <h2 id="stored-heading">Stored imports</h2>
+  @if (snapshots.value(); as list) {
+    @if (list.length === 0) {
+      <p>No imports yet.</p>
+    } @else {
+      <ul class="stored">
+        @for (s of list; track s.id) {
+          <li>
+            <a [routerLink]="['/sprints', s.id]">{{ s.sprintName ?? s.fileName }}</a>
+            <span class="meta">
+              {{ s.fileName }} · {{ s.issueCount }} issues · {{ s.importedAt | date: 'medium' }}
+            </span>
+            <button
+              type="button"
+              [attr.aria-label]="'Delete import ' + (s.sprintName ?? s.fileName)"
+              (click)="remove(s.id)"
+            >
+              Delete
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else if (snapshots.isLoading()) {
+    <p>Loading…</p>
+  }
+</section>

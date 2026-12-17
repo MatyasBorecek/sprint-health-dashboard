@@ -1,0 +1,62 @@
+<h1 tabindex="-1">Trends</h1>
+
+@if (trends.isLoading()) {
+  <p>Loading…</p>
+} @else if (trends.error()) {
+  <p class="error" role="alert">Trends could not be loaded.</p>
+} @else if (importCount() < 1) {
+  <p>No imports yet. <a routerLink="/import">Import a Jira export</a> to see trends.</p>
+} @else {
+  @if (importCount() < 2) {
+    <p class="note">
+      Trends need at least 2 imports. <a routerLink="/import">Import another export.</a>
+    </p>
+  }
+  @for (group of groups(); track group.checkId) {
+    <section class="check" [attr.aria-labelledby]="'h-' + group.checkId">
+      <h2 [id]="'h-' + group.checkId">{{ group.checkId }}</h2>
+      <div class="charts">
+        @for (chart of group.charts; track chart.key) {
+          <figure>
+            <figcaption>{{ chart.metric }}</figcaption>
+            <svg
+              class="chart"
+              role="img"
+              [attr.aria-label]="chart.label"
+              [attr.viewBox]="'0 0 ' + width + ' ' + height"
+            >
+              <path [attr.d]="chart.path" fill="none" />
+              @for (d of chart.dots; track $index) {
+                <circle [attr.cx]="d.x" [attr.cy]="d.y" r="3" />
+              }
+            </svg>
+            <details>
+              <summary>Values</summary>
+              <table>
+                <caption class="visually-hidden">
+                  {{
+                    chart.key
+                  }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Import</th>
+                    <th scope="col">Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of chart.series.points; track p.snapshotId) {
+                    <tr>
+                      <th scope="row">{{ p.label }}</th>
+                      <td>{{ p.value }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          </figure>
+        }
+      </div>
+    </section>
+  }
+}

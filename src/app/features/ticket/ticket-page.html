@@ -1,0 +1,74 @@
+@if (data.isLoading()) {
+  <p role="status">Loading ticket…</p>
+} @else if (data.error()) {
+  <p role="alert">Could not load this import. Try reloading the page.</p>
+} @else {
+  @let issue = this.issue();
+  @if (!issue) {
+    <h1 tabindex="-1">Ticket not found</h1>
+    <p>
+      {{ key() }} is not in this import.
+      <a [routerLink]="['/sprints', snapshotId()]">Back to the sprint</a>
+    </p>
+  } @else {
+    <p><a [routerLink]="['/sprints', snapshotId()]">&larr; Back to the sprint</a></p>
+    <h1 tabindex="-1">{{ issue.key }} {{ issue.summary }}</h1>
+
+    <dl class="fields">
+      <dt>Type</dt>
+      <dd>{{ issue.rawType }}</dd>
+      <dt>Status</dt>
+      <dd>{{ issue.status }} ({{ issue.statusCategory }})</dd>
+      <dt>Sprints</dt>
+      <dd>{{ issue.sprints.length ? issue.sprints.join(', ') : '–' }}</dd>
+      <dt>Story points</dt>
+      <dd>{{ issue.storyPoints ?? '–' }}</dd>
+      <dt>Assignee</dt>
+      <dd>{{ issue.assignee ?? 'Unassigned' }}</dd>
+      <dt>Labels</dt>
+      <dd>{{ issue.labels.length ? issue.labels.join(', ') : '–' }}</dd>
+      <dt>Components</dt>
+      <dd>{{ issue.components.length ? issue.components.join(', ') : '–' }}</dd>
+      <dt>Created</dt>
+      <dd>{{ issue.created | date: 'medium' }}</dd>
+      <dt>Resolved</dt>
+      <dd>{{ issue.resolved ? (issue.resolved | date: 'medium') : '–' }}</dd>
+      @if (issue.parentKey) {
+        <dt>Parent</dt>
+        <dd>
+          <a [routerLink]="['/sprints', snapshotId(), issue.parentKey]">{{ issue.parentKey }}</a>
+        </dd>
+      }
+    </dl>
+
+    <section aria-labelledby="findings-h">
+      <h2 id="findings-h">Health findings</h2>
+      @if (findings().length === 0) {
+        <p>No findings</p>
+      } @else {
+        <ul class="findings">
+          @for (item of findings(); track item.finding.checkId + item.finding.message) {
+            <li>
+              <app-severity-badge [severity]="item.finding.severity" />
+              <strong>{{ item.title }}</strong>: {{ item.finding.message }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (children().length > 0) {
+      <section aria-labelledby="sub-h">
+        <h2 id="sub-h">Sub-tasks</h2>
+        <ul>
+          @for (child of children(); track child.key) {
+            <li>
+              <a [routerLink]="['/sprints', snapshotId(), child.key]">{{ child.key }}</a>
+              {{ child.summary }} ({{ child.status }})
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}
