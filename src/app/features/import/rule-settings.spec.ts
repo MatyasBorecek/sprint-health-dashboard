@@ -160,6 +160,20 @@ describe('RuleSettings', () => {
     expect(f.status()).toBe('');
   });
 
+  it('clears an earlier error status when told the data was cleared', async () => {
+    const store = aSnapshotStoreStub();
+    store.saveConfig.mockRejectedValueOnce(new Error('quota'));
+    const f = await setup(store);
+    await f.click('Save rules');
+    expect(f.el.querySelector('.status.is-error')).not.toBeNull();
+
+    f.fixture.componentInstance.showDefaults();
+    await f.fixture.whenStable();
+
+    expect(f.status()).toBe('');
+    expect(f.el.querySelector('.status.is-error')).toBeNull();
+  });
+
   it('tells the user when saving fails', async () => {
     const store = aSnapshotStoreStub();
     store.saveConfig.mockRejectedValueOnce(new Error('quota'));

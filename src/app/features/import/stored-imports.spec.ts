@@ -122,6 +122,35 @@ describe('StoredImports', () => {
     expect(document.activeElement).toBe(f.button('Clear all data…'));
   });
 
+  it('does not report a clear when the confirmation is cancelled', async () => {
+    const f = await setup(aSnapshotStoreStub({ snapshots: [aSnapshotMeta()] }));
+    const cleared = vi.fn();
+    f.fixture.componentInstance.cleared.subscribe(cleared);
+
+    await f.click('Clear all data…');
+    await f.click('Cancel');
+
+    expect(cleared).not.toHaveBeenCalled();
+  });
+
+  it('ignores a second confirm click while clearing and reports the clear once', async () => {
+    const store = aSnapshotStoreStub({ snapshots: [aSnapshotMeta()] });
+    let finish: () => void = () => undefined;
+    store.clearAll.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    const f = await setup(store);
+    const cleared = vi.fn();
+    f.fixture.componentInstance.cleared.subscribe(cleared);
+    await f.click('Clear all data…');
+
+    f.button('Yes, delete everything')!.click();
+    f.button('Yes, delete everything')!.click();
+    finish();
+    await f.fixture.whenStable();
+
+    expect(store.clearAll).toHaveBeenCalledTimes(1);
+    expect(cleared).toHaveBeenCalledTimes(1);
+  });
+
   it('clears all data after confirming', async () => {
     const f = await setup(
       aSnapshotStoreStub({ snapshots: [aSnapshotMeta(), aSnapshotMeta({ id: 's2' })] }),
