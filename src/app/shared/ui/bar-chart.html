@@ -1,0 +1,56 @@
+<figure>
+  <figcaption [id]="captionId">{{ caption() }}</figcaption>
+  @if (bars().length === 0) {
+    <p class="empty">{{ emptyText() }}</p>
+  } @else {
+    <svg
+      [attr.viewBox]="viewBox()"
+      role="img"
+      [attr.aria-labelledby]="captionId"
+      [attr.aria-describedby]="descId"
+    >
+      <desc [id]="descId">{{ description() }}</desc>
+      @for (bar of bars(); track $index) {
+        <g>
+          <title>{{ bar.label }}: {{ bar.value }}</title>
+          <text class="label" [attr.x]="labelWidth() - 8" [attr.y]="bar.textY">
+            {{ bar.shortLabel }}
+          </text>
+          <rect
+            class="bar"
+            [attr.x]="labelWidth()"
+            [attr.y]="bar.y"
+            [attr.width]="bar.width"
+            [attr.height]="barHeight"
+            rx="2"
+          />
+          <text class="value" [attr.x]="bar.valueX" [attr.y]="bar.textY">{{ bar.value }}</text>
+        </g>
+      }
+    </svg>
+    <details>
+      <summary>Show as table</summary>
+      <table>
+        <caption class="visually-hidden">
+          {{
+            caption()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ labelHeader() }}</th>
+            <th scope="col">{{ valueHeader() }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (datum of data(); track $index) {
+            <tr>
+              <th scope="row">{{ datum.label }}</th>
+              <td>{{ datum.value }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  }
+</figure>

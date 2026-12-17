@@ -13,7 +13,7 @@
   } @else {
     <header class="head">
       <h1 tabindex="-1">{{ title() }}</h1>
-      <app-severity-badge [severity]="value.report.overall" />
+      <p class="overall">Overall health <app-severity-badge [severity]="value.report.overall" /></p>
     </header>
     <p class="meta">
       Imported {{ value.snapshot.importedAt | date: 'medium' }} from {{ value.snapshot.fileName }}
@@ -21,18 +21,28 @@
 
     <section aria-labelledby="checks-h" class="checks">
       <h2 id="checks-h" class="visually-hidden">Health checks</h2>
-      @for (result of value.report.results; track result.checkId) {
-        <article class="card">
+      @for (card of cards(); track card.checkId) {
+        <article class="card" [attr.aria-labelledby]="card.headingId">
           <header class="card-head">
-            <h3>{{ result.title }}</h3>
-            <app-severity-badge [severity]="result.severity" />
+            <h3 [id]="card.headingId">{{ card.title }}</h3>
+            <app-severity-badge [severity]="card.severity" />
           </header>
-          <p>{{ result.summary }}</p>
-          @if (result.findings.length > 0) {
+          <p>{{ card.summary }}</p>
+          @if (card.metricList.length > 0) {
+            <dl class="metrics">
+              @for (metric of card.metricList; track metric.key) {
+                <div>
+                  <dt>{{ metric.key }}</dt>
+                  <dd>{{ metric.value }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (card.findings.length > 0) {
             <details>
-              <summary>{{ result.findings.length }} findings</summary>
+              <summary>{{ card.findingsLabel }}</summary>
               <ul>
-                @for (finding of result.findings; track finding.issueKey) {
+                @for (finding of card.findings; track finding.issueKey) {
                   <li>
                     <a [routerLink]="['/sprints', value.snapshot.id, finding.issueKey]">{{
                       finding.issueKey
@@ -42,6 +52,9 @@
                 }
               </ul>
             </details>
+            <button type="button" class="link-button" (click)="showCheck(card.checkId)">
+              Show these issues<span class="visually-hidden"> ({{ card.title }})</span>
+            </button>
           } @else {
             <p class="muted">0 findings</p>
           }
@@ -49,31 +62,57 @@
       }
     </section>
 
+    <section aria-labelledby="causes-h" class="causes">
+      <h2 id="causes-h">Bug root causes</h2>
+      <app-bar-chart
+        [data]="rootCauses()"
+        caption="Bugs in the sprint by root-cause label"
+        labelHeader="Root cause"
+        valueHeader="Bugs"
+        emptyText="No bugs in this sprint."
+      />
+    </section>
+
     <section aria-labelledby="issues-h">
       <h2 id="issues-h">Issues</h2>
-      <form [formGroup]="filters" class="filters">
+      <form [formGroup]="filters" class="filters" role="search" aria-label="Filter issues">
         <label>
           Search
-          <input type="search" formControlName="search" placeholder="Key or summary" />
+          <input #search type="search" formControlName="text" placeholder="Key, summary or label" />
         </label>
         <label>
           Type
           <select formControlName="type">
             <option value="">All types</option>
-            @for (type of typeOptions(); track type) {
+            @for (type of typeOptions; track type) {
               <option [value]="type">{{ type }}</option>
             }
           </select>
         </label>
-        <label class="inline">
-          <input type="checkbox" formControlName="flagged" />
-          Only flagged
+        <label>
+          Severity
+          <select formControlName="severity">
+            <option value="">Any severity</option>
+            @for (option of severityOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
         </label>
+        <label>
+          Check
+          <select formControlName="check">
+            <option value="">All checks</option>
+            @for (option of checkOptions; track option.id) {
+              <option [value]="option.id">{{ option.title }}</option>
+            }
+          </select>
+        </label>
+        @if (isFiltered()) {
+          <button type="button" (click)="clearFilters()">Clear filters</button>
+        }
       </form>
-      <p role="status" class="muted">
-        Showing {{ rows().length }} of {{ sprintIssues().length }} issues
-      </p>
-      <table>
+      <p role="status" class="muted">Showing {{ rows().length }} of {{ totalCount() }} issues</p>
+      <table class="issues">
         <caption class="visually-hidden">
           Issues in the sprint
         </caption>
@@ -83,6 +122,7 @@
             <th scope="col">Summary</th>
             <th scope="col">Type</th>
             <th scope="col">Status</th>
+            <th scope="col">Labels</th>
             <th scope="col">Points</th>
             <th scope="col">Findings</th>
           </tr>
@@ -91,19 +131,33 @@
           @for (row of rows(); track row.issue.key) {
             <tr>
               <th scope="row">
-                <a [routerLink]="['/sprints', value.snapshot.id, row.issue.key]">{{
-                  row.issue.key
-                }}</a>
+                <a
+                  [routerLink]="['/sprints', value.snapshot.id, row.issue.key]"
+                  [queryParams]="filterParams()"
+                  >{{ row.issue.key }}</a
+                >
               </th>
               <td>{{ row.issue.summary }}</td>
               <td>{{ row.issue.type }}</td>
               <td>{{ row.issue.status }}</td>
+              <td>
+                @for (label of row.issue.labels; track label) {
+                  <span class="label">{{ label }}</span>
+                } @empty {
+                  –
+                }
+              </td>
               <td>{{ row.issue.storyPoints ?? '–' }}</td>
-              <td>{{ row.findings }}</td>
+              <td class="findings">
+                {{ row.findings.length }}
+                @if (row.findings.length > 0) {
+                  <app-severity-badge [severity]="row.severity" />
+                }
+              </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="6">No issues match the filters.</td>
+              <td colspan="7">No issues match the filters.</td>
             </tr>
           }
         </tbody>
