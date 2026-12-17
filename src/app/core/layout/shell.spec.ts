@@ -184,12 +184,23 @@ describe('Shell', () => {
       expect(el.querySelector('[role="alert"]')?.textContent).toContain('Something went wrong');
     });
 
-    it('hides the alert and moves focus to the page when dismissed', async () => {
+    it('hides the alert and moves focus to the page heading when dismissed', async () => {
       const { el, fixture } = await renderWithError();
       el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
       await fixture.whenStable();
 
       expect(el.querySelector('[role="alert"]')).toBeNull();
+      expect(document.activeElement?.textContent).toBe('Page A');
+    });
+
+    it('moves focus to <main> on dismiss when the page has no heading yet', async () => {
+      LatePage.loaded.set(false);
+      const { el, fixture, go } = await renderWithError();
+      await go('/late');
+      el.querySelector<HTMLButtonElement>('[role="alert"] button')!.focus();
+      el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+      await fixture.whenStable();
+
       expect(document.activeElement).toBe(el.querySelector('main'));
     });
 

@@ -60,12 +60,16 @@ export class Shell {
   /** Hides the error alert and puts focus back on the page, since the focused button disappears. */
   protected dismissError(): void {
     this.errors.dismiss();
-    this.main().nativeElement.focus(NO_SCROLL);
+    (this.heading() ?? this.main().nativeElement).focus(NO_SCROLL);
+  }
+
+  private heading(): HTMLElement | null {
+    return this.main().nativeElement.querySelector<HTMLElement>('h1[tabindex]');
   }
 
   private focusPage(): void {
     const main = this.main().nativeElement;
-    const h1 = main.querySelector<HTMLElement>('h1[tabindex]');
+    const h1 = this.heading();
     if (h1) {
       h1.focus(NO_SCROLL);
       return;
@@ -74,7 +78,7 @@ export class Shell {
     // Pages that load data async (sprint, ticket, trends) render their h1 later: move focus on to it
     // then, unless the user has already moved focus somewhere else.
     this.lateHeading = new MutationObserver(() => {
-      const late = main.querySelector<HTMLElement>('h1[tabindex]');
+      const late = this.heading();
       if (!late) return;
       this.stopWaitingForHeading();
       if (main.ownerDocument.activeElement === main) late.focus(NO_SCROLL);
