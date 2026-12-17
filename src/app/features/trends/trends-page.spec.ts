@@ -215,6 +215,42 @@ describe('TrendsPage', () => {
     expect(el.textContent).toContain('No imports yet');
   });
 
+  it('keeps the charts, the chosen range and the focused heading while it reloads', async () => {
+    let calls = 0;
+    const data = [series('carry-over', 'carriedOver', [1, 2, 3])];
+    const { fixture, el, store } = await render(() =>
+      // The first load settles; the reload never does, so the test sees the reloading state.
+      ++calls === 1 ? Promise.resolve(data) : new Promise<TrendSeries[]>(() => undefined),
+    );
+    await pick(fixture, el, 'range-from', 's1');
+    const heading = el.querySelector<HTMLElement>('h1')!;
+    heading.focus();
+
+    store.version.update((v) => v + 1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(store.loadTrends).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('h1')).toBe(heading);
+    expect(document.activeElement).toBe(heading);
+    expect(el.querySelector<HTMLSelectElement>('#range-from')?.value).toBe('s1');
+    expect(values(el)).toEqual(['2', '3']);
+    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('');
+  });
+
+  it('keeps the chosen range after the reload settles', async () => {
+    const data = [series('carry-over', 'carriedOver', [1, 2, 3])];
+    const { fixture, el, store } = await renderData(data);
+    await pick(fixture, el, 'range-from', 's1');
+
+    store.version.update((v) => v + 1);
+    await fixture.whenStable();
+
+    expect(store.loadTrends).toHaveBeenCalledTimes(2);
+    expect(el.querySelector<HTMLSelectElement>('#range-from')?.value).toBe('s1');
+    expect(values(el)).toEqual(['2', '3']);
+  });
+
   it('re-checks the chosen range when the imports change', async () => {
     let data = [series('carry-over', 'carriedOver', [1, 2, 3])];
     const { fixture, el, store } = await render(async () => data);
@@ -276,14 +312,16 @@ describe('TrendsPage', () => {
       await expectNoAxeViolations(el);
     });
 
-    it('has no axe violations in the empty and error states', async () => {
-      const empty = await renderData([]);
-      await expectNoAxeViolations(empty.el);
-      TestBed.resetTestingModule();
-      const failed = await render(async () => {
+    it('has no axe violations in the empty state', async () => {
+      const { el } = await renderData([]);
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations in the error state', async () => {
+      const { el } = await render(async () => {
         throw new Error('db gone');
       });
-      await expectNoAxeViolations(failed.el);
+      await expectNoAxeViolations(el);
     });
   });
 });

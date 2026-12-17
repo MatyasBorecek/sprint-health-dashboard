@@ -41,7 +41,7 @@ describe('StoredImports', () => {
     store.snapshots.list.set(undefined);
     const { el } = await setup(store);
 
-    expect(el.querySelector('[role="status"]')?.textContent).toBe('Loading imports…');
+    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('Loading imports…');
     expect(el.textContent).not.toContain('No imports yet.');
   });
 
@@ -80,7 +80,7 @@ describe('StoredImports', () => {
 
     expect(f.store.delete).toHaveBeenCalledWith('s1');
     expect(f.el.textContent).toContain('No imports yet.');
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain(
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
       'Deleted import Sprint 41.',
     );
     expect(document.activeElement).toBe(f.el.querySelector('h2'));
@@ -94,7 +94,9 @@ describe('StoredImports', () => {
     f.el.querySelector<HTMLButtonElement>('.stored button')!.click();
     await f.fixture.whenStable();
 
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain('could not be deleted');
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
+      'could not be deleted',
+    );
     expect(f.el.querySelectorAll('.stored li')).toHaveLength(1);
   });
 
@@ -133,7 +135,7 @@ describe('StoredImports', () => {
     expect(f.store.clearAll).toHaveBeenCalledTimes(1);
     expect(cleared).toHaveBeenCalledTimes(1);
     expect(f.el.textContent).toContain('No imports yet.');
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain(
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
       'All imports and rule settings were deleted.',
     );
     expect(document.activeElement).toBe(f.button('Clear all data…'));
@@ -150,7 +152,9 @@ describe('StoredImports', () => {
     await f.click('Yes, delete everything');
 
     expect(cleared).not.toHaveBeenCalled();
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain('could not be deleted');
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
+      'could not be deleted',
+    );
     expect(f.button('Yes, delete everything')).toBeDefined();
   });
 

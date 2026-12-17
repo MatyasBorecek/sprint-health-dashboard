@@ -1,12 +1,16 @@
 <h1 tabindex="-1">Trends</h1>
 
-@if (trends.isLoading()) {
-  <p role="status">Loading…</p>
-} @else if (trends.error()) {
+@let state = view();
+<p role="status">
+  @if (state.status === 'loading') {
+    Loading…
+  }
+</p>
+@if (state.status === 'error') {
   <p class="error" role="alert">Trends could not be loaded.</p>
-} @else if (importCount() < 1) {
+} @else if (state.status === 'ready' && importCount() < 1) {
   <p>No imports yet. <a routerLink="/import">Import a Jira export</a> to see trends.</p>
-} @else {
+} @else if (state.status === 'ready') {
   @if (importCount() < 2) {
     <p class="note">
       Trends need at least 2 imports. <a routerLink="/import">Import another export.</a>

@@ -67,3 +67,8 @@ td {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Live regions stay in the DOM so screen readers announce text changes; empty ones take no space. */
+[role='status']:empty {
+  margin: 0;
+}

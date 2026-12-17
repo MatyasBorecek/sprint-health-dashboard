@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
+import { settledView } from '../../core/resource/settled-view';
 import { SnapshotStore } from '../../data-access';
 import {
   TrendRange,
@@ -48,11 +49,16 @@ export class TrendsPage {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly locale = inject(LOCALE_ID);
 
-  /** Reloads after every store write (import, delete, rule change, clear-all). */
-  protected readonly trends = resource({
+  /**
+   * Keyed on the store version, defensively: no write happens while this page is mounted today
+   * (writes are on the import screen), but a later one must not leave stale trends on screen.
+   */
+  private readonly trends = resource({
     params: () => this.store.version(),
     loader: () => this.store.loadTrends(),
   });
+  /** What the template shows; a reload keeps the chart and the chosen range on screen. */
+  protected readonly view = settledView(this.trends, () => null);
 
   /**
    * "Sprint 42 (12/17/26, 6:58 PM)": the same sprint is often imported more than once, so the
@@ -64,7 +70,7 @@ export class TrendsPage {
 
   /** Every import in the data, oldest first: the range picker's options. */
   protected readonly snapshots = computed(() =>
-    trendSnapshots(this.trends.value() ?? []).map((s) => ({
+    trendSnapshots(this.view().value ?? []).map((s) => ({
       ...s,
       name: this.importName(s.label, s.importedAt),
     })),
@@ -89,7 +95,7 @@ export class TrendsPage {
 
   /** Invalid range → no groups (filterTrendRange returns nothing). */
   protected readonly groups = computed(() =>
-    groupTrends(filterTrendRange(this.trends.value() ?? [], this.range())).map((group) => ({
+    groupTrends(filterTrendRange(this.view().value ?? [], this.range())).map((group) => ({
       ...group,
       charts: group.charts.map((chart) => ({
         key: chart.key,

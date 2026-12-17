@@ -1,10 +1,14 @@
-@if (data.isLoading()) {
-  <p role="status">Loading ticket…</p>
-} @else if (data.error()) {
+@let state = view();
+<p role="status">
+  @if (state.status === 'loading') {
+    Loading ticket…
+  }
+</p>
+@if (state.status === 'error') {
   <p role="alert">Could not load this import. Try reloading the page.</p>
-} @else {
+} @else if (state.status === 'ready') {
   @let issue = this.issue();
-  @if (!data.value()) {
+  @if (!state.value) {
     <h1 tabindex="-1">Import not found</h1>
     <p>
       This import does not exist (it may have been deleted).

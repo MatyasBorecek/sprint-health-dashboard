@@ -8,6 +8,7 @@ import {
   resource,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { settledView } from '../../core/resource/settled-view';
 import { SnapshotStore } from '../../data-access/snapshot.store';
 import {
   adjacentKeys,
@@ -41,22 +42,27 @@ export class TicketPage {
 
   private readonly store = inject(SnapshotStore);
 
-  /** Keyed on the store version too: rule changes and clear-all must not leave a stale report. */
-  protected readonly data = resource({
+  /**
+   * Keyed on the store version too, defensively: no write happens while this page is mounted today
+   * (writes are on the import screen), but a later one must not leave stale findings on screen.
+   */
+  private readonly data = resource({
     params: () => ({ id: this.snapshotId(), version: this.store.version() }),
     loader: ({ params }) => this.store.loadReport(params.id),
   });
+  /** What the template shows; a reload for the same snapshot keeps the ticket and focus. */
+  protected readonly view = settledView(this.data, this.snapshotId);
 
   protected readonly issue = computed(() =>
-    this.data.value()?.snapshot.issues.find((issue) => issue.key === this.key()),
+    this.view().value?.snapshot.issues.find((issue) => issue.key === this.key()),
   );
 
   protected readonly children = computed(() =>
-    (this.data.value()?.snapshot.issues ?? []).filter((issue) => issue.parentKey === this.key()),
+    (this.view().value?.snapshot.issues ?? []).filter((issue) => issue.parentKey === this.key()),
   );
 
   protected readonly findings = computed(() =>
-    (this.data.value()?.report.results ?? []).flatMap((result) =>
+    (this.view().value?.report.results ?? []).flatMap((result) =>
       result.findings
         .filter((finding) => finding.issueKey === this.key())
         .map((finding) => ({ title: result.title, finding })),
@@ -82,7 +88,7 @@ export class TicketPage {
 
   /** Previous/next issue of the sprint table as filtered, in table order. */
   protected readonly adjacent = computed(() => {
-    const value = this.data.value();
+    const value = this.view().value;
     const rows = value
       ? filterIssueRows(sprintIssueRows(value.snapshot, value.report), this.filter())
       : [];

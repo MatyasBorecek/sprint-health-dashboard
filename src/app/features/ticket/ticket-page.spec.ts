@@ -60,6 +60,11 @@ async function render(issues: Issue[] | (() => Promise<SnapshotReport | undefine
   return { harness, store, el: harness.routeNativeElement as HTMLElement };
 }
 
+const family = [
+  anIssue({ key: 'SHD-710' }),
+  anIssue({ key: 'SHD-711', type: 'subtask', parentKey: 'SHD-710' }),
+];
+
 const href = (el: HTMLElement, selector: string) =>
   el.querySelector(selector)?.getAttribute('href') ?? null;
 
@@ -89,14 +94,14 @@ describe('TicketPage', () => {
       expect(el.querySelector('#findings-h + p')?.textContent).toContain('No findings');
     });
 
-    it('links the parent and the sub-tasks, keeping the filter', async () => {
-      const parent = anIssue({ key: 'SHD-710' });
-      const child = anIssue({ key: 'SHD-711', type: 'subtask', parentKey: 'SHD-710' });
-      const { el } = await render([parent, child], '/sprints/snap-1/SHD-710?q=SHD');
+    it('links the sub-tasks, keeping the filter', async () => {
+      const { el } = await render(family, '/sprints/snap-1/SHD-710?q=SHD');
       expect(href(el, '#sub-h + ul a')).toBe('/sprints/snap-1/SHD-711?q=SHD');
-      TestBed.resetTestingModule();
-      const childPage = await render([parent, child], '/sprints/snap-1/SHD-711?q=SHD');
-      expect(href(childPage.el, '.fields a')).toBe('/sprints/snap-1/SHD-710?q=SHD');
+    });
+
+    it('links the parent, keeping the filter', async () => {
+      const { el } = await render(family, '/sprints/snap-1/SHD-711?q=SHD');
+      expect(href(el, '.fields a')).toBe('/sprints/snap-1/SHD-710?q=SHD');
     });
 
     it('shows a not-found state for an unknown key with a link back to the filtered sprint', async () => {
@@ -137,9 +142,34 @@ describe('TicketPage', () => {
       await harness.fixture.whenStable();
       harness.fixture.detectChanges();
 
+      expect(store.loadReport).toHaveBeenCalledTimes(2);
       expect(before).toContain('Unapproved');
       expect(el.querySelector('.findings')).toBeNull();
       expect(el.querySelector('#findings-h + p')?.textContent).toContain('No findings');
+    });
+
+    it('keeps the ticket and the focused heading on screen while it reloads', async () => {
+      let calls = 0;
+      const { harness, store, el } = await render(
+        // The first load settles; the reload never does, so the test sees the reloading state.
+        () =>
+          ++calls === 1
+            ? Promise.resolve(reportOf([anIssue({ key: 'SHD-721', summary: 'Pay flow' })]))
+            : new Promise<SnapshotReport>(() => undefined),
+        '/sprints/snap-1/SHD-721',
+      );
+      const heading = el.querySelector<HTMLElement>('h1')!;
+      heading.focus();
+
+      store.version.update((v) => v + 1);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      harness.fixture.detectChanges();
+
+      expect(store.loadReport).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('h1')).toBe(heading);
+      expect(document.activeElement).toBe(heading);
+      expect(heading.textContent).toContain('SHD-721 Pay flow');
+      expect(el.querySelector('[role=status]')?.textContent?.trim()).toBe('');
     });
   });
 
@@ -154,8 +184,20 @@ describe('TicketPage', () => {
       await expectNoAxeViolations(el);
     });
 
-    it('has no axe violations on the not-found state', async () => {
+    it('has no axe violations on the ticket-not-found state', async () => {
       const { el } = await render([anIssue()], '/sprints/snap-1/SHD-999');
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations on the import-not-found state', async () => {
+      const { el } = await render(async () => undefined, '/sprints/gone/SHD-1');
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations on the error state', async () => {
+      const { el } = await render(async () => {
+        throw new Error('IndexedDB is unavailable');
+      }, '/sprints/snap-1/SHD-1');
       await expectNoAxeViolations(el);
     });
   });

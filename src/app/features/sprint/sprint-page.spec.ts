@@ -94,6 +94,10 @@ const labelledBug = anIssue({
   labels: ['root-cause:spec'],
 });
 const sprint = () => snapshotOf([story, unlabelledBug, labelledBug]);
+const causesCard = (el: HTMLElement) =>
+  [...el.querySelectorAll('article')].find((node) =>
+    node.textContent?.includes('Bug root causes'),
+  )!;
 
 describe('SprintPage', () => {
   describe('overview', () => {
@@ -120,17 +124,15 @@ describe('SprintPage', () => {
       expect(metrics).toMatchObject({ bugs: '2', spec: '1', missing: '1' });
     });
 
-    it('counts the findings on each card in words', async () => {
+    it('counts a single finding on a card as "1 finding"', async () => {
+      const { el } = await render(snapshotOf([unlabelledBug]));
+      expect(causesCard(el).querySelector('summary')?.textContent?.trim()).toBe('1 finding');
+    });
+
+    it('counts several findings on a card as "n findings"', async () => {
       const secondBug = anIssue({ key: 'SHD-4', type: 'bug', rawType: 'Bug', summary: 'Hang' });
-      const one = await render(snapshotOf([unlabelledBug]));
-      const cardOf = (el: HTMLElement) =>
-        [...el.querySelectorAll('article')].find((node) =>
-          node.textContent?.includes('Bug root causes'),
-        )!;
-      expect(cardOf(one.el).querySelector('summary')?.textContent?.trim()).toBe('1 finding');
-      TestBed.resetTestingModule();
-      const two = await render(snapshotOf([unlabelledBug, secondBug]));
-      expect(cardOf(two.el).querySelector('summary')?.textContent?.trim()).toBe('2 findings');
+      const { el } = await render(snapshotOf([unlabelledBug, secondBug]));
+      expect(causesCard(el).querySelector('summary')?.textContent?.trim()).toBe('2 findings');
     });
 
     it('shows a not-found state when the import does not exist', async () => {
@@ -166,6 +168,46 @@ describe('SprintPage', () => {
       expect(before).not.toBe('OK');
       expect(badge()).toBe('OK');
     });
+
+    it('keeps the report, the filters and the focused heading on screen while it reloads', async () => {
+      let calls = 0;
+      const { harness, store, el } = await render(
+        // The first load settles; the reload never does, so the test sees the reloading state.
+        () =>
+          ++calls === 1
+            ? Promise.resolve(reportOf(sprint()))
+            : new Promise<SnapshotReport>(() => undefined),
+        '/sprints/snap-1?q=typo',
+      );
+      const heading = el.querySelector<HTMLElement>('h1')!;
+      heading.focus();
+
+      store.version.update((v) => v + 1);
+      await sleep(250);
+      harness.fixture.detectChanges();
+
+      expect(store.loadReport).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('h1')).toBe(heading);
+      expect(document.activeElement).toBe(heading);
+      expect(el.querySelector<HTMLInputElement>('input[type=search]')?.value).toBe('typo');
+      expect(keys(el)).toEqual(['SHD-3']);
+      expect(el.querySelector('[role=status]')?.textContent?.trim()).toBe('');
+    });
+
+    it('keeps the filters and the focused heading after the reload settles', async () => {
+      const { harness, store, el } = await render(sprint(), '/sprints/snap-1?q=typo');
+      const heading = el.querySelector<HTMLElement>('h1')!;
+      heading.focus();
+
+      store.version.update((v) => v + 1);
+      await settle(harness);
+
+      expect(store.loadReport).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('h1')).toBe(heading);
+      expect(document.activeElement).toBe(heading);
+      expect(url()).toBe('/sprints/snap-1?q=typo');
+      expect(keys(el)).toEqual(['SHD-3']);
+    });
   });
 
   describe('accessibility', () => {
@@ -174,14 +216,16 @@ describe('SprintPage', () => {
       await expectNoAxeViolations(el);
     });
 
-    it('has no axe violations on the not-found and error states', async () => {
-      const missing = await render(undefined);
-      await expectNoAxeViolations(missing.el);
-      TestBed.resetTestingModule();
-      const failed = await render(async () => {
+    it('has no axe violations on the not-found state', async () => {
+      const { el } = await render(undefined);
+      await expectNoAxeViolations(el);
+    });
+
+    it('has no axe violations on the error state', async () => {
+      const { el } = await render(async () => {
         throw new Error('boom');
       });
-      await expectNoAxeViolations(failed.el);
+      await expectNoAxeViolations(el);
     });
   });
 
@@ -267,12 +311,14 @@ describe('SprintPage', () => {
       expect(url()).toBe('/sprints/snap-1?type=bug');
     });
 
-    it('filters by the worst finding severity, ok meaning no findings', async () => {
-      const warning = await render(sprint(), '/sprints/snap-1?severity=warning');
-      expect(keys(warning.el)).toEqual(['SHD-2']);
-      TestBed.resetTestingModule();
-      const ok = await render(sprint(), '/sprints/snap-1?severity=ok');
-      expect(keys(ok.el)).toEqual(['SHD-1', 'SHD-3']);
+    it('filters by the worst finding severity', async () => {
+      const { el } = await render(sprint(), '/sprints/snap-1?severity=warning');
+      expect(keys(el)).toEqual(['SHD-2']);
+    });
+
+    it('treats the ok severity filter as issues without findings', async () => {
+      const { el } = await render(sprint(), '/sprints/snap-1?severity=ok');
+      expect(keys(el)).toEqual(['SHD-1', 'SHD-3']);
     });
 
     it('filters by health check', async () => {
@@ -310,7 +356,9 @@ describe('SprintPage', () => {
       expect(el.querySelector('.issues tbody')?.textContent).toContain(
         'No issues match the filters.',
       );
-      expect(el.querySelector('[role=status]')?.textContent).toContain('Showing 0 of 3 issues');
+      expect(el.querySelector('.muted[role=status]')?.textContent).toContain(
+        'Showing 0 of 3 issues',
+      );
     });
 
     it('restores the form when the URL changes, e.g. on the back button', async () => {

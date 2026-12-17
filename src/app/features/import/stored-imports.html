@@ -1,5 +1,10 @@
 <h2 id="stored-heading" #heading tabindex="-1">Stored imports</h2>
 
+<p role="status">
+  @if (!snapshots.error() && !snapshots.hasValue()) {
+    Loading imports…
+  }
+</p>
 @if (snapshots.error()) {
   <p class="is-error" role="alert">Stored imports could not be loaded.</p>
 } @else if (snapshots.hasValue()) {
@@ -26,8 +31,6 @@
       }
     </ul>
   }
-} @else {
-  <p role="status">Loading imports…</p>
 }
 
 <div class="danger">
