@@ -61,6 +61,11 @@ Enforced by `scripts/check-architecture.mjs` (runs in `npm run verify`, in CI an
 | root            | `src/app/*.ts`         | everything, incl. features (routes) | `app.config.ts`, `app.routes.ts`, `app.ts`                               |
 | testing         | `src/testing`          | —                                   | Builders and fixtures, importable from `*.spec.ts` only                  |
 
+Features may not import `import/`, yet the import screen's field-mapping form needs the parser's types.
+`data-access/index.ts` therefore re-exports `FieldCandidates`, `FieldMapping` and `FieldOption` from
+`import/` (types only, no code). Features take them from `data-access`, the layer that hands them the
+candidate fields anyway, so the layer rule stays as it is and `import/` stays an implementation detail.
+
 ## Domain model
 
 ```mermaid
@@ -168,6 +173,11 @@ Schema changes go through the `upgrade` switch in `data-access/db.ts` (bump the 
 Every feature is a lazy `loadComponent` / `loadChildren` route; route params arrive as component `input()`s
 (`withComponentInputBinding()`).
 
+The sprint, ticket and trends pages key their `resource()` on `SnapshotStore.version` as well as on the
+route param, so any write (import, delete, rule settings, clear all) reloads what they show. After
+"Clear all data" the import page also resets the rule settings form to the defaults (`StoredImports`
+emits `cleared`), since the stored rules may already have equalled the defaults and so not change.
+
 ## Angular choices
 
 | Topic            | Choice                                                                                    |
@@ -181,6 +191,41 @@ Every feature is a lazy `loadComponent` / `loadChildren` route; route params arr
 | Lint             | angular-eslint (+ template a11y rules), Prettier, architecture guard                      |
 
 ADRs with the reasoning: [`docs/adr`](adr).
+
+## Accessibility
+
+Target: WCAG 2.2 AA. Enforced in three places:
+
+- **Lint**: angular-eslint template a11y rules.
+- **axe-core in specs**: `expectNoAxeViolations()` in `src/testing/axe.ts` runs WCAG 2.x A/AA and
+  best-practice rules on every screen and shared component. `app.integration.spec.ts` runs it at page level
+  (shell included: skip link, landmarks, one `<h1>`). axe runs on the whole document then, since it skips
+  page-level rules for an element. Rules jsdom cannot evaluate are off, with the reason in `axe.ts`:
+  - `color-contrast`, `color-contrast-enhanced`, `link-in-text-block`: no painted colours;
+  - `target-size`, `scrollable-region-focusable`: no layout;
+  - `document-title`, `html-has-lang`, `html-lang-valid`: they would test jsdom's document, not
+    `src/index.html` (which has `lang="en"` and a `<title>`; route titles set the rest).
+- **Contrast by hand** for the tokens in `src/styles.scss`. Re-run this when a token changes:
+
+| Token            | Light on `--bg` / `--surface` | Dark on `--bg` / `--surface` | Needs            |
+| ---------------- | ----------------------------- | ---------------------------- | ---------------- |
+| `--text`         | 15.6 / 16.6                   | 15.3 / 14.1                  | 4.5              |
+| `--text-muted`   | 6.0 / 6.4                     | 7.4 / 6.8                    | 4.5              |
+| `--link`         | 6.3 / 6.7                     | 8.7 / 8.0                    | 4.5              |
+| `--focus`        | 6.3 / 6.7                     | 8.7 / 8.0                    | 3 (focus ring)   |
+| `--sev-ok`       | 4.8 / 5.1                     | 8.2 / 7.6                    | 4.5 (badge text) |
+| `--sev-warning`  | 4.6 / 4.9                     | 8.4 / 7.7                    | 4.5 (badge text) |
+| `--sev-critical` | 5.0 / 5.4                     | 7.5 / 6.9                    | 4.5 (error text) |
+
+`--border` (about 1.4–1.5) is used only on decorative containers (cards, fieldsets, drop zone, chart
+grid). Form controls keep the browser's own borders, so WCAG 1.4.11 does not apply to it. Busy buttons
+(`aria-disabled`, `opacity: 0.6`) count as inactive controls, which have no contrast requirement.
+
+Keyboard: the skip link is the first tab stop and moves to `<main tabindex="-1">`. Focus moves to the
+page `<h1>` after in-app navigation. `:focus-visible` gives a 2px `--focus` outline everywhere. Only
+`main` (focused by script) and the chart points, which use a filled, larger dot on `:focus-visible`
+instead, turn the outline off. Chart points are one tab stop (roving tabindex, arrows / Home / End).
+The current nav link has `aria-current="page"`. Loading text uses `role="status"`, errors `role="alert"`.
 
 ## AI-driven development
 
