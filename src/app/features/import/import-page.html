@@ -80,9 +80,9 @@
 }
 
 <section aria-labelledby="stored-heading">
-  <app-stored-imports />
+  <app-stored-imports (cleared)="rules.showDefaults()" />
 </section>
 
 <section aria-labelledby="rules-heading">
-  <app-rule-settings />
+  <app-rule-settings #rules />
 </section>

@@ -2,12 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ImportPreview, SnapshotStore } from '../../data-access';
+import { DEFAULT_HEALTH_CONFIG } from '../../domain';
 import { anIssue } from '../../../testing/issue.builder';
 import {
   aSnapshotMeta,
   aSnapshotStoreStub,
   anImportPreview,
 } from '../../../testing/snapshot-store.stub';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { ImportPage } from './import-page';
 
 const PREVIEW = anImportPreview({
@@ -269,5 +271,44 @@ describe('ImportPage', () => {
 
     expect(f.el.querySelector('app-stored-imports h2')?.textContent).toContain('Stored imports');
     expect(f.el.querySelector('app-rule-settings')).not.toBeNull();
+  });
+
+  it('shows the default rules again after clearing all data, dropping unsaved edits', async () => {
+    const f = await setup();
+    const prefix = f.el.querySelector<HTMLInputElement>('#rule-prefix')!;
+    prefix.value = 'unsaved:';
+    prefix.dispatchEvent(new Event('input'));
+    await f.fixture.whenStable();
+
+    f.button('Clear all data…').click();
+    await f.fixture.whenStable();
+    f.button('Yes, delete everything').click();
+    await f.fixture.whenStable();
+
+    expect(f.store.clearAll).toHaveBeenCalledTimes(1);
+    expect(prefix.value).toBe(DEFAULT_HEALTH_CONFIG.rootCause.labelPrefix);
+  });
+
+  describe('accessibility', () => {
+    it('has no axe violations before a file is loaded', async () => {
+      const f = await setup();
+      await expectNoAxeViolations(f.el);
+    });
+
+    it('has no axe violations with a preview and the field mapping', async () => {
+      stubSample();
+      const f = await setup();
+      await clickSample(f);
+      await expectNoAxeViolations(f.el);
+    });
+
+    it('has no axe violations with a parse error', async () => {
+      stubSample();
+      const f = await setup(() => {
+        throw new Error('Unrecognised file: expected a Jira JSON or CSV export.');
+      });
+      await clickSample(f);
+      await expectNoAxeViolations(f.el);
+    });
   });
 });
