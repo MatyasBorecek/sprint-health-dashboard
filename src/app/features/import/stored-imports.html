@@ -1,0 +1,63 @@
+<h2 id="stored-heading" #heading tabindex="-1">Stored imports</h2>
+
+@if (snapshots.error()) {
+  <p class="is-error" role="alert">Stored imports could not be loaded.</p>
+} @else if (snapshots.hasValue()) {
+  @let list = snapshots.value();
+  @if (list.length === 0) {
+    <p>No imports yet.</p>
+  } @else {
+    <ul class="stored">
+      @for (s of list; track s.id) {
+        <li>
+          <a [routerLink]="['/sprints', s.id]">{{ label(s) }}</a>
+          <span class="meta">
+            {{ s.fileName }} · {{ s.issueCount }} issues · {{ s.importedAt | date: 'medium' }}
+          </span>
+          <button
+            type="button"
+            [attr.aria-label]="'Delete import ' + label(s)"
+            [attr.aria-disabled]="busy() || null"
+            (click)="remove(s)"
+          >
+            Delete
+          </button>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p>Loading…</p>
+}
+
+<div class="danger">
+  @if (confirming()) {
+    <div role="group" aria-labelledby="clear-question" class="confirm">
+      <p id="clear-question">
+        Delete every stored import and your rule settings from this browser? This cannot be undone.
+      </p>
+      <button
+        type="button"
+        class="destructive"
+        [attr.aria-disabled]="busy() || null"
+        (click)="clearAll()"
+      >
+        Yes, delete everything
+      </button>
+      <button
+        #cancelButton
+        type="button"
+        [attr.aria-disabled]="busy() || null"
+        (click)="cancelClear()"
+      >
+        Cancel
+      </button>
+    </div>
+  } @else {
+    <button #clearButton type="button" (click)="askToClear()">Clear all data…</button>
+  }
+</div>
+
+<p class="status" role="status" [class.is-error]="status()?.kind === 'error'">
+  {{ status()?.message }}
+</p>

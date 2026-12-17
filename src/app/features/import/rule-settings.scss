@@ -1,0 +1,58 @@
+:host {
+  display: block;
+}
+
+form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+fieldset {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.radios {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.hint {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.field-error,
+.status.is-error {
+  color: var(--sev-critical);
+  margin: 0;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--sev-critical);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.effect ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}

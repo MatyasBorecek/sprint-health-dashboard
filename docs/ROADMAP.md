@@ -17,12 +17,12 @@ agent session. Take the first unchecked slice, keep it to its scope, tick it in 
 
 The walking skeleton (M0) already has a basic version of every screen; the slices below finish them.
 
-- [ ] File drop zone + `<input type=file>` (keyboard accessible), read file as text (RxJS `from(file.text())`)
+- [x] File drop zone + `<input type=file>` (keyboard accessible), read file as text (RxJS `from(file.text())`)
 - [x] Preview: detected format, issue count, warnings, sprint picker (typed reactive form)
 - [x] "Load sample data" button using `public/samples/*`
-- [ ] Field mapping section (story points / sprint field candidates)
-- [ ] Rule settings form bound to `HealthConfigRepository` (approval mode, statuses, labels, prefix, regex)
-- [ ] Snapshot list with delete + "clear all data"
+- [x] Field mapping section (story points / sprint field candidates)
+- [x] Rule settings form bound to `HealthConfigRepository` (approval mode, statuses, labels, prefix, regex)
+- [x] Snapshot list with delete + "clear all data"
 
 ## M2 — Sprint overview
 

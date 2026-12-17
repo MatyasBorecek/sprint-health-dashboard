@@ -8,7 +8,14 @@ import {
   SprintHealthReport,
   TrendSeries,
 } from '../domain';
-import { parseJiraExport, ParseResult } from '../import';
+import {
+  FieldCandidates,
+  FieldMapping,
+  findFieldCandidates,
+  parseJiraExport,
+  ParseResult,
+} from '../import';
+import { AppDataRepository } from './app-data.repository';
 import { CLOCK, ID_GENERATOR } from './clock';
 import { HealthConfigRepository } from './health-config.repository';
 import { SnapshotRepository } from './snapshot.repository';
@@ -16,6 +23,12 @@ import { SnapshotRepository } from './snapshot.repository';
 export interface ImportFile {
   readonly fileName: string;
   readonly content: string;
+}
+
+/** What the import screen shows before the user confirms: the parse plus the suggested sprint. */
+export interface ImportPreview extends ParseResult {
+  /** The sprint most issues belong to; the default for the snapshot's sprint. */
+  readonly suggestedSprint: string | null;
 }
 
 export interface SnapshotReport {
@@ -32,11 +45,18 @@ export interface SnapshotReport {
 export class SnapshotStore {
   private readonly snapshotRepo = inject(SnapshotRepository);
   private readonly configRepo = inject(HealthConfigRepository);
+  private readonly appData = inject(AppDataRepository);
   private readonly clock = inject(CLOCK);
   private readonly newId = inject(ID_GENERATOR);
 
   /** Bumped after every write so list/config resources reload. */
   private readonly revision = signal(0);
+
+  /**
+   * Changes after every write (import, delete, config save/reset, clear all). Screens that load
+   * through `loadReport` / `loadTrends` can key their resource on it to reload.
+   */
+  readonly version = this.revision.asReadonly();
 
   readonly snapshots = resource({
     params: () => ({ revision: this.revision() }),
@@ -48,18 +68,38 @@ export class SnapshotStore {
     loader: () => this.configRepo.get(),
   });
 
-  /** Newest import, or null when there is none (or the list is still loading). */
-  readonly latest = computed(() => this.snapshots.value()?.[0] ?? null);
+  /** Newest import, or null when there is none (or the list is loading or failed to load). */
+  readonly latest = computed(() =>
+    this.snapshots.hasValue() ? (this.snapshots.value()[0] ?? null) : null,
+  );
 
-  /** Parse without saving: the import screen previews this before the user confirms. */
-  preview(file: ImportFile): ParseResult & { suggestedSprint: string | null } {
-    const parsed = parseJiraExport(file);
+  /**
+   * Parse without saving: the import screen previews this before the user confirms.
+   * Throws `ImportError` on an unusable file.
+   */
+  preview(file: ImportFile, mapping?: Partial<FieldMapping>): ImportPreview {
+    const parsed = parseJiraExport(file, mapping);
     return { ...parsed, suggestedSprint: primarySprint(parsed.issues) };
   }
 
-  /** Parse, store, and return the new snapshot. Throws `ImportError` on an unusable file. */
-  async importFile(file: ImportFile, sprintName?: string | null): Promise<ImportSnapshot> {
-    const parsed = parseJiraExport(file);
+  /**
+   * Fields of this file that could hold story points / sprints, for the field mapping. Independent
+   * of the mapping, so the import screen computes it once per file. Never throws.
+   */
+  fieldCandidates(file: ImportFile): FieldCandidates {
+    return findFieldCandidates(file);
+  }
+
+  /**
+   * Parse, store, and return the new snapshot. `sprintName` undefined = the suggested sprint,
+   * null = the whole export. Throws `ImportError` on an unusable file.
+   */
+  async importFile(
+    file: ImportFile,
+    sprintName?: string | null,
+    mapping?: Partial<FieldMapping>,
+  ): Promise<ImportSnapshot> {
+    const parsed = parseJiraExport(file, mapping);
     const snapshot: ImportSnapshot = {
       id: this.newId(),
       importedAt: this.clock().toISOString(),
@@ -98,6 +138,18 @@ export class SnapshotStore {
 
   async saveConfig(config: HealthConfig): Promise<void> {
     await this.configRepo.save(config);
+    this.revision.update((r) => r + 1);
+  }
+
+  /** Back to `DEFAULT_HEALTH_CONFIG`. */
+  async resetConfig(): Promise<void> {
+    await this.configRepo.reset();
+    this.revision.update((r) => r + 1);
+  }
+
+  /** Deletes every import and the saved rule settings. */
+  async clearAll(): Promise<void> {
+    await this.appData.clearAll();
     this.revision.update((r) => r + 1);
   }
 }
