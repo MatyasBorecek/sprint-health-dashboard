@@ -11,31 +11,56 @@
     <p class="note">
       Trends need at least 2 imports. <a routerLink="/import">Import another export.</a>
     </p>
+  } @else {
+    <form class="range" [formGroup]="rangeForm">
+      <fieldset>
+        <legend>Imports to show</legend>
+        <label for="range-from">From</label>
+        <select
+          id="range-from"
+          formControlName="from"
+          [attr.aria-invalid]="rangeInvalid()"
+          [attr.aria-describedby]="rangeErrorId()"
+        >
+          <option value="">Earliest import</option>
+          @for (s of snapshots(); track s.snapshotId) {
+            <option [value]="s.snapshotId">{{ s.name }}</option>
+          }
+        </select>
+        <label for="range-to">To</label>
+        <select
+          id="range-to"
+          formControlName="to"
+          [attr.aria-invalid]="rangeInvalid()"
+          [attr.aria-describedby]="rangeErrorId()"
+        >
+          <option value="">Latest import</option>
+          @for (s of snapshots(); track s.snapshotId) {
+            <option [value]="s.snapshotId">{{ s.name }}</option>
+          }
+        </select>
+      </fieldset>
+      @if (rangeInvalid()) {
+        <p id="range-error" class="error" role="alert">
+          "From" must be the same import as "To" or an earlier one.
+        </p>
+      }
+    </form>
   }
   @for (group of groups(); track group.checkId) {
     <section class="check" [attr.aria-labelledby]="'h-' + group.checkId">
-      <h2 [id]="'h-' + group.checkId">{{ group.checkId }}</h2>
+      <h2 [id]="'h-' + group.checkId">{{ group.title }}</h2>
       <div class="charts">
         @for (chart of group.charts; track chart.key) {
           <figure>
-            <figcaption>{{ chart.metric }}</figcaption>
-            <svg
-              class="chart"
-              role="img"
-              [attr.aria-label]="chart.label"
-              [attr.viewBox]="'0 0 ' + width + ' ' + height"
-            >
-              <path [attr.d]="chart.path" fill="none" />
-              @for (d of chart.dots; track $index) {
-                <circle [attr.cx]="d.x" [attr.cy]="d.y" r="3" />
-              }
-            </svg>
+            <figcaption>{{ chart.label }}</figcaption>
+            <app-line-chart [points]="chart.points" [chartTitle]="chart.title" />
             <details>
               <summary>Values</summary>
               <table>
                 <caption class="visually-hidden">
                   {{
-                    chart.key
+                    chart.title
                   }}
                 </caption>
                 <thead>
@@ -45,7 +70,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (p of chart.series.points; track p.snapshotId) {
+                  @for (p of chart.points; track p.snapshotId) {
                     <tr>
                       <th scope="row">{{ p.label }}</th>
                       <td>{{ p.value }}</td>

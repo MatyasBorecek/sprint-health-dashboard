@@ -2,6 +2,33 @@
   display: block;
 }
 
+.range {
+  margin-bottom: var(--space-4);
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  legend {
+    font-weight: 600;
+  }
+
+  select {
+    font: inherit;
+  }
+
+  select[aria-invalid='true'] {
+    border-color: var(--sev-critical);
+  }
+}
+
 .charts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
@@ -18,20 +45,6 @@ figure {
 
 figcaption {
   font-weight: 600;
-}
-
-.chart {
-  width: 100%;
-  height: auto;
-
-  path {
-    stroke: var(--link);
-    stroke-width: 2;
-  }
-
-  circle {
-    fill: var(--link);
-  }
 }
 
 .note {
