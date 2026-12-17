@@ -16,21 +16,45 @@ const LABELS: Record<Severity, string> = { ok: 'OK', warning: 'Warning', critica
   },
   styles: `
     :host {
-      display: inline-block;
-      padding: 0.1rem 0.5rem;
-      border-radius: 999px;
-      font-size: 0.8rem;
+      --tone: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      padding: 0.2rem 0.6rem;
+      border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--tone) 12%, transparent);
+      color: var(--tone);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
       font-weight: 600;
-      border: 1px solid currentColor;
+      letter-spacing: 0.08em;
+      line-height: 1.4;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    :host::before {
+      content: '';
+      width: 0.5em;
+      height: 0.5em;
+      background: currentColor;
     }
     :host(.is-ok) {
-      color: var(--sev-ok);
+      --tone: var(--sev-ok);
     }
     :host(.is-warning) {
-      color: var(--sev-warning);
+      --tone: var(--sev-warning);
     }
     :host(.is-critical) {
-      color: var(--sev-critical);
+      --tone: var(--sev-critical);
+    }
+    :host(.is-critical)::before {
+      animation: pulse 1.6s ease-in-out 3;
+    }
+    @keyframes pulse {
+      50% {
+        opacity: 0.25;
+      }
     }
   `,
 })

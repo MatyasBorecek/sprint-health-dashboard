@@ -33,14 +33,23 @@ import { readAsText } from './read-file';
   styles: `
     :host {
       display: grid;
-      gap: var(--space-2);
-      padding: var(--space-4);
-      border: 2px dashed var(--border);
+      gap: var(--space-3);
+      padding: var(--space-8) var(--space-6);
+      border: 1px dashed var(--border-strong);
       border-radius: var(--radius);
-      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 85%, transparent);
+      transition:
+        border-color 0.2s,
+        background 0.2s;
+    }
+    :host(:hover),
+    :host(:focus-within) {
+      border-color: var(--text-muted);
     }
     :host(.is-dragging) {
-      border-color: var(--focus);
+      border-style: solid;
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
     }
     .hint {
       color: var(--text-muted);

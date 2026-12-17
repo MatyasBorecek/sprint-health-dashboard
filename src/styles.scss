@@ -1,27 +1,42 @@
-/* Design tokens. Component styles read these; never hard-code colours in components. */
+/*
+ * Design tokens ("pit wall": dark telemetry, one volt accent). See docs/adr/0008.
+ * Component styles read these; never hard-code colours in components.
+ * Contrast (WCAG AA) is checked against --bg and --surface: text ≥ 4.5:1, accent/severity ≥ 4.5:1.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Archivo Variable', 'Arial Narrow', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
-  --radius: 0.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --radius: 2px;
 
-  --text: light-dark(#1b1f24, #e6e8eb);
-  --text-muted: light-dark(#57606a, #9aa4ae);
-  --bg: light-dark(#f6f8fa, #0f1216);
-  --surface: light-dark(#ffffff, #171b21);
-  --border: light-dark(#d0d7de, #30363d);
-  --link: light-dark(#0b5cad, #6cb6ff);
-  --focus: light-dark(#0b5cad, #6cb6ff);
+  --bg: #0b0c0a;
+  --surface: #141613;
+  --surface-2: #1c1f1a;
+  --border: #2b2f28;
+  --border-strong: #707769;
+  --text: #eef0e8;
+  --text-muted: #a2a99c;
+  --accent: #d6ff3d;
+  --on-accent: #0b0c0a;
+  --link: var(--accent);
+  --focus: var(--accent);
 
-  /* Severity — AA contrast on --surface in both schemes. */
-  --sev-ok: light-dark(#1a7f37, #4ac26b);
-  --sev-warning: light-dark(#9a6700, #d4a72c);
-  --sev-critical: light-dark(#cf222e, #ff7b72);
+  /* Severity: AA on --surface and usable as a fill behind --on-accent text. */
+  --sev-ok: #3ddc97;
+  --sev-warning: #ffb020;
+  --sev-critical: #ff5a47;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 *,
@@ -30,34 +45,304 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Keeps focused controls clear of the sticky header (WCAG 2.4.11). */
+  scroll-padding-top: 6rem;
+  scrollbar-color: var(--border-strong) var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   font-family: var(--font);
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.55;
   color: var(--text);
   background: var(--bg);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- Type ---------- */
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 850;
+  text-transform: uppercase;
+  line-height: 0.92;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(2.75rem, 7vw, 6.5rem);
+}
+
+h2 {
+  margin: var(--space-12) 0 var(--space-4);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+h3 {
+  font-weight: 650;
+  font-stretch: 87%;
+  letter-spacing: 0.01em;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h1:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 6px;
+}
+
+p {
+  max-width: 70ch;
 }
 
 a {
-  color: var(--link);
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  transition: color 0.15s;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+/* Mono micro label, the "telemetry" voice: legends, table heads, eyebrows. */
+.eyebrow,
+legend,
+th[scope='col'],
+summary,
+label,
+figcaption {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  display: block;
+  color: var(--accent);
+  margin-bottom: var(--space-2);
 }
 
 :focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
+
+/* ---------- Controls ---------- */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+::file-selector-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+button[type='submit'],
+button.primary,
+::file-selector-button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+
+  &:hover {
+    background: transparent;
+    color: var(--accent);
+  }
+}
+
+::file-selector-button {
+  margin-right: var(--space-3);
+}
+
+button[aria-disabled='true'],
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button[aria-disabled='true'] {
+  cursor: progress;
+}
+
+input:not([type='radio'], [type='checkbox'], [type='file']),
+select,
+textarea {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: var(--text-muted);
+  }
+
+  &:focus-visible {
+    outline-offset: 0;
+    border-color: var(--accent);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--sev-critical);
+  }
+}
+
+input::placeholder {
+  color: var(--text-muted);
+}
+
+input[type='radio'],
+input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 1rem;
+  height: 1rem;
+}
+
+label:has(input[type='radio'], input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font);
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+fieldset {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+legend {
+  padding-inline: var(--space-2);
+  color: var(--text-muted);
+}
+
+/* ---------- Disclosure ---------- */
+
+summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  list-style: none;
+  padding-block: var(--space-1);
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::before {
+    content: '+' / '';
+    display: inline-block;
+    width: 1.25em;
+    color: var(--accent);
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+details[open] > summary::before {
+  content: '−' / '';
+}
+
+/* ---------- Tables ---------- */
 
 table {
   border-collapse: collapse;
   width: 100%;
+  font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-3) var(--space-3);
   border-bottom: 1px solid var(--border);
   text-align: left;
+  vertical-align: top;
 }
+
+th[scope='col'] {
+  color: var(--text-muted);
+  border-bottom-color: var(--border-strong);
+  white-space: nowrap;
+}
+
+th[scope='row'] {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+tbody tr {
+  transition: background 0.15s;
+
+  &:hover {
+    background: var(--surface);
+  }
+}
+
+/* ---------- Utilities ---------- */
 
 .visually-hidden {
   position: absolute;
@@ -71,4 +356,33 @@ td {
 /* Live regions stay in the DOM so screen readers announce text changes; empty ones take no space. */
 [role='status']:empty {
   margin: 0;
+}
+
+[role='alert'] {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--sev-critical);
+  background: color-mix(in srgb, var(--sev-critical) 10%, var(--surface));
+}
+
+/* Each routed page rises in once when it is inserted. */
+main > :not(router-outlet) {
+  display: block;
+  animation: rise 0.6s var(--ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

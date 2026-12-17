@@ -16,6 +16,7 @@
     </p>
   } @else {
     <header class="head">
+      <p class="eyebrow">Sprint health report</p>
       <h1 tabindex="-1">{{ title() }}</h1>
       <p class="overall">Overall health <app-severity-badge [severity]="value.report.overall" /></p>
     </header>
@@ -26,7 +27,11 @@
     <section aria-labelledby="checks-h" class="checks">
       <h2 id="checks-h" class="visually-hidden">Health checks</h2>
       @for (card of cards(); track card.checkId) {
-        <article class="card" [attr.aria-labelledby]="card.headingId">
+        <article
+          class="card"
+          [attr.data-severity]="card.severity"
+          [attr.aria-labelledby]="card.headingId"
+        >
           <header class="card-head">
             <h3 [id]="card.headingId">{{ card.title }}</h3>
             <app-severity-badge [severity]="card.severity" />
@@ -57,7 +62,8 @@
               </ul>
             </details>
             <button type="button" class="link-button" (click)="showCheck(card.checkId)">
-              Show these issues<span class="visually-hidden"> ({{ card.title }})</span>
+              Show these issues <span aria-hidden="true">&rarr;</span
+              ><span class="visually-hidden"> ({{ card.title }})</span>
             </button>
           } @else {
             <p class="muted">0 findings</p>
@@ -116,56 +122,58 @@
         }
       </form>
       <p role="status" class="muted">Showing {{ rows().length }} of {{ totalCount() }} issues</p>
-      <table class="issues">
-        <caption class="visually-hidden">
-          Issues in the sprint
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Key</th>
-            <th scope="col">Summary</th>
-            <th scope="col">Type</th>
-            <th scope="col">Status</th>
-            <th scope="col">Labels</th>
-            <th scope="col">Points</th>
-            <th scope="col">Findings</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.issue.key) {
+      <div class="table-scroll" role="region" aria-labelledby="issues-caption" tabindex="0">
+        <table class="issues">
+          <caption id="issues-caption" class="visually-hidden">
+            Issues in the sprint
+          </caption>
+          <thead>
             <tr>
-              <th scope="row">
-                <a
-                  [routerLink]="['/sprints', value.snapshot.id, row.issue.key]"
-                  [queryParams]="filterParams()"
-                  >{{ row.issue.key }}</a
-                >
-              </th>
-              <td>{{ row.issue.summary }}</td>
-              <td>{{ row.issue.type }}</td>
-              <td>{{ row.issue.status }}</td>
-              <td>
-                @for (label of row.issue.labels; track label) {
-                  <span class="label">{{ label }}</span>
-                } @empty {
-                  –
-                }
-              </td>
-              <td>{{ row.issue.storyPoints ?? '–' }}</td>
-              <td class="findings">
-                {{ row.findings.length }}
-                @if (row.findings.length > 0) {
-                  <app-severity-badge [severity]="row.severity" />
-                }
-              </td>
+              <th scope="col">Key</th>
+              <th scope="col">Summary</th>
+              <th scope="col">Type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Labels</th>
+              <th scope="col">Points</th>
+              <th scope="col">Findings</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="7">No issues match the filters.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.issue.key) {
+              <tr>
+                <th scope="row">
+                  <a
+                    [routerLink]="['/sprints', value.snapshot.id, row.issue.key]"
+                    [queryParams]="filterParams()"
+                    >{{ row.issue.key }}</a
+                  >
+                </th>
+                <td>{{ row.issue.summary }}</td>
+                <td>{{ row.issue.type }}</td>
+                <td>{{ row.issue.status }}</td>
+                <td>
+                  @for (label of row.issue.labels; track label) {
+                    <span class="label">{{ label }}</span>
+                  } @empty {
+                    –
+                  }
+                </td>
+                <td>{{ row.issue.storyPoints ?? '–' }}</td>
+                <td class="findings">
+                  {{ row.findings.length }}
+                  @if (row.findings.length > 0) {
+                    <app-severity-badge [severity]="row.severity" />
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">No issues match the filters.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
   }
 }

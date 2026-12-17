@@ -9,9 +9,11 @@ svg {
 }
 .axis line {
   stroke: var(--border);
+  stroke-dasharray: 2 4;
 }
 .axis text,
 .tooltip {
+  font-family: var(--font-mono);
   font-size: 10px;
   dominant-baseline: middle;
 }
@@ -20,25 +22,31 @@ svg {
   text-anchor: end;
 }
 .tooltip {
-  fill: var(--text);
+  fill: var(--accent);
   font-weight: 600;
   text-anchor: middle;
 }
 .line {
   fill: none;
-  stroke: var(--link);
+  stroke: var(--accent);
   stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 35%, transparent));
 }
 .point {
-  fill: var(--surface);
-  stroke: var(--link);
+  fill: var(--bg);
+  stroke: var(--accent);
   stroke-width: 2;
+  transition: r 0.15s;
+}
+.point:hover {
+  r: 5;
 }
 .point:focus {
   outline: none;
 }
 .point:focus-visible {
-  fill: var(--focus);
+  fill: var(--accent);
   stroke: var(--text);
   r: 6;
 }

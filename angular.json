@@ -31,7 +31,11 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"],
+            "styles": [
+              "@fontsource-variable/archivo/wdth.css",
+              "@fontsource-variable/jetbrains-mono/wght.css",
+              "src/styles.scss"
+            ],
             "allowedCommonJsDependencies": ["papaparse"]
           },
           "configurations": {

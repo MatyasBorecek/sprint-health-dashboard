@@ -4,20 +4,27 @@
 
 form {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 fieldset {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--surface);
+
+  input[type='text'] {
+    max-width: 32rem;
+  }
+
+  label:not(:has(input)) {
+    margin-top: var(--space-2);
+    color: var(--text-muted);
+  }
 }
 
 .radios {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .hint {
@@ -35,10 +42,6 @@ fieldset {
   display: none;
 }
 
-input[aria-invalid='true'] {
-  border-color: var(--sev-critical);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -50,9 +53,6 @@ input[aria-invalid='true'] {
   padding: 0;
   display: grid;
   gap: var(--space-1);
-}
-
-button[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: progress;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
 }

@@ -2,25 +2,27 @@ figure {
   margin: 0;
 }
 figcaption {
-  font-weight: 600;
-  margin-block-end: var(--space-2);
+  margin-block-end: var(--space-3);
+  color: var(--text-muted);
 }
 svg {
   display: block;
   width: 100%;
-  max-width: 40rem;
+  max-width: 48rem;
   height: auto;
 }
 text {
   fill: var(--text);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   dominant-baseline: middle;
 }
 .label {
   text-anchor: end;
+  fill: var(--text-muted);
 }
 .bar {
-  fill: var(--link);
+  fill: var(--accent);
 }
 .empty {
   color: var(--text-muted);
