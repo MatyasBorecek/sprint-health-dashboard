@@ -61,6 +61,19 @@ describe('buildHealthReport', () => {
     expect(report.overall).toBe('critical');
   });
 
+  it('reports a thrown non-Error value as the failure reason', () => {
+    const boom: HealthCheck = {
+      id: 'boom',
+      title: 'Boom',
+      description: '',
+      evaluate: () => {
+        throw 'no config slice';
+      },
+    };
+    const report = buildHealthReport(aSnapshot(), DEFAULT_HEALTH_CONFIG, [boom]);
+    expect(report.results[0].summary).toBe('Check failed: no config slice');
+  });
+
   it('narrows issues to the sprint, sub-tasks included', () => {
     const story = anIssue({ sprints: ['Sprint 42'], status: 'Draft' });
     const sub = anIssue({ type: 'subtask', sprints: [], parentKey: story.key });

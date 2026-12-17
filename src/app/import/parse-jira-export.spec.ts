@@ -115,6 +115,41 @@ describe('parseJiraExport: JSON details', () => {
     expect(result.warnings.length).toBe(1);
   });
 
+  it('defaults missing optional fields to empty text, null or no values', () => {
+    const content = jsonOf({ created: '2026-12-01T09:00:00.000+0000' });
+    const [issue] = parseJiraExport({ fileName: 'a.json', content }).issues;
+    expect(issue).toMatchObject({
+      summary: '',
+      rawType: '',
+      type: 'other',
+      status: '',
+      labels: [],
+      components: [],
+      sprints: [],
+      storyPoints: null,
+      assignee: null,
+      parentKey: null,
+      resolved: null,
+    });
+  });
+
+  it('reads a single sprint object and drops sprint values without a name', () => {
+    const one = jsonOf({
+      ...baseFields,
+      customfield_10020: { name: ' Sprint 42 ', state: 'active' },
+    });
+    const blanks = jsonOf({
+      ...baseFields,
+      customfield_10020: [{ name: '  ' }, { id: 7 }, '', 42, 'Sprint 43', 'x[id=1,name=]'],
+    });
+    expect(parseJiraExport({ fileName: 'a.json', content: one }).issues[0].sprints).toEqual([
+      'Sprint 42',
+    ]);
+    expect(parseJiraExport({ fileName: 'a.json', content: blanks }).issues[0].sprints).toEqual([
+      'Sprint 43',
+    ]);
+  });
+
   it('turns bad rows into warnings and skips them', () => {
     const content = JSON.stringify({
       issues: [
@@ -191,6 +226,15 @@ describe('parseJiraExport: CSV fixture', () => {
     const r = parseJiraExport({ fileName: 'a.csv', content: csv });
     expect(r.issues.map((i) => i.key)).toEqual(['SHD-1']);
     expect(r.warnings.length).toBe(3);
+  });
+
+  it('treats cells missing from a short row as empty', () => {
+    const csv = [
+      'Issue key,Issue Type,Status,Created,Summary,Labels,Labels',
+      'SHD-1,Story,Open,17/Dec/26 9:30 AM,Short row',
+    ].join('\n');
+    const r = parseJiraExport({ fileName: 'a.csv', content: csv });
+    expect(r.issues[0]).toMatchObject({ key: 'SHD-1', summary: 'Short row', labels: [] });
   });
 });
 
