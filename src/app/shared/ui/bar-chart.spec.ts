@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { BarChart, BarDatum } from './bar-chart';
+import { expectNoAxeViolations } from '../../../testing/axe';
 
 function render(data: readonly BarDatum[], emptyText?: string) {
   const fixture = TestBed.createComponent(BarChart);
@@ -92,5 +93,13 @@ describe('BarChart', () => {
     const first = render(data).querySelector('figcaption')!.id;
     const second = render(data).querySelector('figcaption')!.id;
     expect(first).not.toBe(second);
+  });
+
+  it('has no axe violations with data', async () => {
+    await expectNoAxeViolations(render(data));
+  });
+
+  it('has no axe violations when empty', async () => {
+    await expectNoAxeViolations(render([], 'No bugs in this sprint'));
   });
 });

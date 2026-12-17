@@ -6,6 +6,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -32,6 +33,9 @@ export class StoredImports {
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly clearButton = viewChild<ElementRef<HTMLButtonElement>>('clearButton');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
+
+  /** All imports and rule settings were deleted. */
+  readonly cleared = output<void>();
 
   protected readonly snapshots = this.store.snapshots;
   protected readonly confirming = signal(false);
@@ -71,6 +75,7 @@ export class StoredImports {
       'All imports and rule settings were deleted.',
     );
     if (cleared) {
+      this.cleared.emit();
       this.confirming.set(false);
       this.focusAfterRender(() => this.clearButton());
     }

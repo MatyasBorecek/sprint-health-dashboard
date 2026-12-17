@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { SnapshotStore } from '../../data-access';
 import {
   aSnapshotMeta,
@@ -32,6 +34,15 @@ describe('StoredImports', () => {
     const { el } = await setup();
 
     expect(el.textContent).toContain('No imports yet.');
+  });
+
+  it('announces that the stored imports are loading', async () => {
+    const store = aSnapshotStoreStub();
+    store.snapshots.list.set(undefined);
+    const { el } = await setup(store);
+
+    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('Loading imports…');
+    expect(el.textContent).not.toContain('No imports yet.');
   });
 
   it('says in an alert when the stored imports cannot be loaded', async () => {
@@ -69,7 +80,7 @@ describe('StoredImports', () => {
 
     expect(f.store.delete).toHaveBeenCalledWith('s1');
     expect(f.el.textContent).toContain('No imports yet.');
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain(
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
       'Deleted import Sprint 41.',
     );
     expect(document.activeElement).toBe(f.el.querySelector('h2'));
@@ -83,7 +94,9 @@ describe('StoredImports', () => {
     f.el.querySelector<HTMLButtonElement>('.stored button')!.click();
     await f.fixture.whenStable();
 
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain('could not be deleted');
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
+      'could not be deleted',
+    );
     expect(f.el.querySelectorAll('.stored li')).toHaveLength(1);
   });
 
@@ -109,17 +122,49 @@ describe('StoredImports', () => {
     expect(document.activeElement).toBe(f.button('Clear all data…'));
   });
 
+  it('does not report a clear when the confirmation is cancelled', async () => {
+    const f = await setup(aSnapshotStoreStub({ snapshots: [aSnapshotMeta()] }));
+    const cleared = vi.fn();
+    f.fixture.componentInstance.cleared.subscribe(cleared);
+
+    await f.click('Clear all data…');
+    await f.click('Cancel');
+
+    expect(cleared).not.toHaveBeenCalled();
+  });
+
+  it('ignores a second confirm click while clearing and reports the clear once', async () => {
+    const store = aSnapshotStoreStub({ snapshots: [aSnapshotMeta()] });
+    let finish: () => void = () => undefined;
+    store.clearAll.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    const f = await setup(store);
+    const cleared = vi.fn();
+    f.fixture.componentInstance.cleared.subscribe(cleared);
+    await f.click('Clear all data…');
+
+    f.button('Yes, delete everything')!.click();
+    f.button('Yes, delete everything')!.click();
+    finish();
+    await f.fixture.whenStable();
+
+    expect(store.clearAll).toHaveBeenCalledTimes(1);
+    expect(cleared).toHaveBeenCalledTimes(1);
+  });
+
   it('clears all data after confirming', async () => {
     const f = await setup(
       aSnapshotStoreStub({ snapshots: [aSnapshotMeta(), aSnapshotMeta({ id: 's2' })] }),
     );
 
+    const cleared = vi.fn();
+    f.fixture.componentInstance.cleared.subscribe(cleared);
     await f.click('Clear all data…');
     await f.click('Yes, delete everything');
 
     expect(f.store.clearAll).toHaveBeenCalledTimes(1);
+    expect(cleared).toHaveBeenCalledTimes(1);
     expect(f.el.textContent).toContain('No imports yet.');
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain(
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
       'All imports and rule settings were deleted.',
     );
     expect(document.activeElement).toBe(f.button('Clear all data…'));
@@ -129,11 +174,24 @@ describe('StoredImports', () => {
     const store = aSnapshotStoreStub({ snapshots: [aSnapshotMeta()] });
     store.clearAll.mockRejectedValueOnce(new Error('blocked'));
     const f = await setup(store);
+    const cleared = vi.fn();
+    f.fixture.componentInstance.cleared.subscribe(cleared);
 
     await f.click('Clear all data…');
     await f.click('Yes, delete everything');
 
-    expect(f.el.querySelector('[role="status"]')?.textContent).toContain('could not be deleted');
+    expect(cleared).not.toHaveBeenCalled();
+    expect(f.el.querySelector('.status[role="status"]')?.textContent).toContain(
+      'could not be deleted',
+    );
     expect(f.button('Yes, delete everything')).toBeDefined();
+  });
+
+  it('has no axe violations with imports listed and the confirmation open', async () => {
+    const f = await setup(
+      aSnapshotStoreStub({ snapshots: [aSnapshotMeta(), aSnapshotMeta({ id: 's2' })] }),
+    );
+    await f.click('Clear all data…');
+    await expectNoAxeViolations(f.el);
   });
 });

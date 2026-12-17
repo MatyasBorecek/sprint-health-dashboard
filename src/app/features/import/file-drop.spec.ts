@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FileDrop } from './file-drop';
 import { FileReadResult } from './read-file';
+import { expectNoAxeViolations } from '../../../testing/axe';
 
 interface FakeFile {
   name: string;
@@ -115,5 +116,14 @@ describe('FileDrop', () => {
     await f.fixture.whenStable();
 
     expect(f.results).toEqual([{ kind: 'error', message: 'e.json is empty.' }]);
+  });
+
+  it('has no axe violations, also while dragging', async () => {
+    const { fixture, host } = await setup();
+    await expectNoAxeViolations(host);
+    host.dispatchEvent(dragEvent('dragover'));
+    await fixture.whenStable();
+    expect(host.classList).toContain('is-dragging');
+    await expectNoAxeViolations(host);
   });
 });

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { SnapshotStore } from '../../data-access';
 import {
   buildHealthReport,
@@ -146,6 +147,33 @@ describe('RuleSettings', () => {
     expect(f.input('rule-prefix').value).toBe(DEFAULT_HEALTH_CONFIG.rootCause.labelPrefix);
   });
 
+  it('shows the defaults and drops unsaved edits when told the data was cleared', async () => {
+    const f = await setup();
+    await f.type('rule-prefix', 'unsaved:');
+    await f.click('Save rules');
+    await f.type('rule-prefix', 'still-unsaved:');
+
+    f.fixture.componentInstance.showDefaults();
+    await f.fixture.whenStable();
+
+    expect(f.input('rule-prefix').value).toBe(DEFAULT_HEALTH_CONFIG.rootCause.labelPrefix);
+    expect(f.status()).toBe('');
+  });
+
+  it('clears an earlier error status when told the data was cleared', async () => {
+    const store = aSnapshotStoreStub();
+    store.saveConfig.mockRejectedValueOnce(new Error('quota'));
+    const f = await setup(store);
+    await f.click('Save rules');
+    expect(f.el.querySelector('.status.is-error')).not.toBeNull();
+
+    f.fixture.componentInstance.showDefaults();
+    await f.fixture.whenStable();
+
+    expect(f.status()).toBe('');
+    expect(f.el.querySelector('.status.is-error')).toBeNull();
+  });
+
   it('tells the user when saving fails', async () => {
     const store = aSnapshotStoreStub();
     store.saveConfig.mockRejectedValueOnce(new Error('quota'));
@@ -176,5 +204,12 @@ describe('RuleSettings', () => {
 
     expect(f.store.loadReport).toHaveBeenCalledTimes(2);
     expect(unapproved()).toContain('0 of 1 stories are not approved');
+  });
+
+  it('has no axe violations with the report preview and an invalid field', async () => {
+    const f = await setup(storeWithLatestImport());
+    await f.type('rule-pattern', '(');
+    await f.click('Save rules');
+    await expectNoAxeViolations(f.el);
   });
 });

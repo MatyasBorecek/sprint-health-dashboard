@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { LineChart, LineChartPoint, PlotBox, describeLine, lineChartGeometry } from './line-chart';
+import { expectNoAxeViolations } from '../../../testing/axe';
 
 const BOX: PlotBox = { width: 100, height: 60, left: 0, right: 0, top: 0, bottom: 0 };
 
@@ -198,5 +199,10 @@ describe('LineChart', () => {
     await fixture.whenStable();
     expect(circles()).toHaveLength(1);
     expect(el.querySelector('desc')?.textContent).toBe('0 (S1), 1 import.');
+  });
+
+  it('has no axe violations', async () => {
+    const { el } = await render();
+    await expectNoAxeViolations(el);
   });
 });

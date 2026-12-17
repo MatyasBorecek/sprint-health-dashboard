@@ -109,6 +109,15 @@ export class RuleSettings {
     }, 'Rules reset to defaults.');
   }
 
+  /**
+   * After "clear all data" the stored rules are the defaults again. Drops unsaved edits too, which
+   * the config sync keeps when the stored rules already were the defaults.
+   */
+  showDefaults(): void {
+    this.load(DEFAULT_HEALTH_CONFIG, { force: true });
+    this.status.set(null);
+  }
+
   /** Buttons stay focusable while busy (aria-disabled), so a second click is ignored here. */
   private async run(action: () => Promise<void>, done: string): Promise<void> {
     if (this.busy()) {

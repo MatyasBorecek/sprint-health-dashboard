@@ -15,6 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, map } from 'rxjs';
+import { settledView } from '../../core/resource/settled-view';
 import { SnapshotStore } from '../../data-access/snapshot.store';
 import {
   EMPTY_ISSUE_FILTER,
@@ -71,10 +72,16 @@ export class SprintPage {
   }));
   protected readonly checkOptions = HEALTH_CHECKS.map(({ id, title }) => ({ id, title }));
 
-  protected readonly data = resource({
-    params: () => this.snapshotId(),
-    loader: ({ params }) => this.store.loadReport(params),
+  /**
+   * Keyed on the store version too, defensively: no write happens while this page is mounted today
+   * (writes are on the import screen), but a later one must not leave a stale report on screen.
+   */
+  private readonly data = resource({
+    params: () => ({ id: this.snapshotId(), version: this.store.version() }),
+    loader: ({ params }) => this.store.loadReport(params.id),
   });
+  /** What the template shows; a reload for the same snapshot keeps the report, filters and focus. */
+  protected readonly view = settledView(this.data, this.snapshotId);
 
   protected readonly filters = this.fb.group({
     text: '',
@@ -106,12 +113,12 @@ export class SprintPage {
   );
 
   protected readonly title = computed(() => {
-    const value = this.data.value();
+    const value = this.view().value;
     return value ? (value.report.sprintName ?? value.snapshot.fileName) : '';
   });
 
   private readonly allRows = computed<readonly IssueRow[]>(() => {
-    const value = this.data.value();
+    const value = this.view().value;
     return value ? sprintIssueRows(value.snapshot, value.report) : [];
   });
 
@@ -122,7 +129,7 @@ export class SprintPage {
   );
 
   protected readonly cards = computed(() =>
-    (this.data.value()?.report.results ?? []).map((result) => ({
+    (this.view().value?.report.results ?? []).map((result) => ({
       ...result,
       headingId: `check-${result.checkId}`,
       findingsLabel:
@@ -132,7 +139,7 @@ export class SprintPage {
   );
 
   protected readonly rootCauses = computed(() => {
-    const report = this.data.value()?.report;
+    const report = this.view().value?.report;
     return report ? rootCauseBreakdown(report) : [];
   });
 
