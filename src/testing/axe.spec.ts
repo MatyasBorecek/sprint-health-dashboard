@@ -29,6 +29,20 @@ describe('expectNoAxeViolations', () => {
     await expect(expectNoAxeViolations(root, { page: true })).rejects.toThrow(/landmark/);
   });
 
+  it('flags a page without an h1', async () => {
+    const root = mount(
+      '<a href="#main">Skip to content</a><header><nav aria-label="Main"><a href="/">Home</a></nav></header>' +
+        '<main id="main" tabindex="-1"><h2>Not the title</h2></main>',
+    );
+    await expect(expectNoAxeViolations(root, { page: true })).rejects.toThrow(
+      /page-has-heading-one/,
+    );
+  });
+
+  it('does not ask a component fragment for a main landmark', async () => {
+    await expectNoAxeViolations(mount('<section aria-label="Card"><h2>Card</h2></section>'));
+  });
+
   it('passes a page with a skip link, landmarks and one heading', async () => {
     const root = mount(
       '<a href="#main">Skip to content</a><header><nav aria-label="Main"><a href="/">Home</a></nav></header>' +

@@ -205,9 +205,13 @@ Target: WCAG 2.2 AA. Enforced in three places:
 - **axe-core in specs**: `expectNoAxeViolations()` in `src/testing/axe.ts` runs WCAG 2.x A/AA and
   best-practice rules on every screen and shared component. `app.integration.spec.ts` runs it at page level
   (shell included: skip link, landmarks, one `<h1>`). axe runs on the whole document then, since it skips
-  page-level rules for an element. Rules jsdom cannot evaluate are off, with the reason in `axe.ts`:
+  page-level rules for an element. The helper fills jsdom gaps axe needs (`elementsFromPoint`, a null
+  canvas context) and fails when a rule errors instead of letting axe report it as merely "incomplete".
+  Rules jsdom cannot evaluate are off, with the reason in `axe.ts`:
   - `color-contrast`, `color-contrast-enhanced`, `link-in-text-block`: no painted colours;
   - `target-size`, `scrollable-region-focusable`: no layout;
+  - `label-content-name-mismatch`: needs a canvas (checked by hand: the stored-import "Delete" button
+    is named "Delete import …");
   - `document-title`, `html-has-lang`, `html-lang-valid`: they would test jsdom's document, not
     `src/index.html` (which has `lang="en"` and a `<title>`; route titles set the rest).
 - **Contrast by hand** for the tokens in `src/styles.scss`. Re-run this when a token changes:
