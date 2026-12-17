@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { deleteDB } from 'idb';
+import { DEFAULT_HEALTH_CONFIG } from '../domain/model';
 import {
   SPRINT_EXPORT_CSV,
   SPRINT_EXPORT_JSON,
@@ -78,5 +79,88 @@ describe('SnapshotStore', () => {
 
     expect(trends.length).toBeGreaterThan(0);
     expect(trends.every((series) => series.points.length === 2)).toBe(true);
+  });
+
+  it('previews a file with its suggested sprint', () => {
+    const preview = store.preview({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
+
+    expect(preview.suggestedSprint).toBe('Sprint 42');
+    expect(preview.issues.length).toBeGreaterThan(0);
+  });
+
+  it('lists the field candidates of a file', () => {
+    const candidates = store.fieldCandidates({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
+
+    expect(candidates.storyPoints.map((o) => o.id)).toEqual(['customfield_10016']);
+    expect(candidates.sprint.map((o) => o.id)).toEqual(['customfield_10020']);
+  });
+
+  it('applies a field mapping to the preview and the stored import', async () => {
+    const file = { fileName: 'e.json', content: SPRINT_EXPORT_JSON };
+    const unmapped = { storyPoints: ['customfield_99999'], sprint: ['customfield_99999'] };
+
+    const preview = store.preview(file, unmapped);
+    const snapshot = await store.importFile(file, undefined, unmapped);
+
+    expect(preview.issues.every((i) => i.storyPoints === null)).toBe(true);
+    expect(preview.suggestedSprint).toBeNull();
+    expect(snapshot.sprintName).toBeNull();
+    expect(snapshot.issues.every((i) => i.sprints.length === 0)).toBe(true);
+  });
+
+  it('throws on preview of an unusable file', () => {
+    expect(() => store.preview({ fileName: 'e.txt', content: 'hello' })).toThrow();
+  });
+
+  it('recomputes a report with the saved config, and with defaults after a reset', async () => {
+    await store.importFile({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
+    const unapproved = async () =>
+      (await store.loadReport('snap-1'))?.report.results.find(
+        (r) => r.checkId === 'unapproved-stories',
+      )?.findings.length;
+    const before = await unapproved();
+
+    await store.saveConfig({
+      ...DEFAULT_HEALTH_CONFIG,
+      approval: { ...DEFAULT_HEALTH_CONFIG.approval, unapprovedStatuses: [] },
+    });
+    const afterSave = await unapproved();
+    await store.resetConfig();
+
+    expect(before).toBeGreaterThan(0);
+    expect(afterSave).toBe(0);
+    expect(await unapproved()).toBe(before);
+  });
+
+  it('bumps the version after a write so screens can reload', async () => {
+    const start = store.version();
+
+    await store.resetConfig();
+
+    expect(store.version()).toBeGreaterThan(start);
+  });
+
+  it('empties the snapshot list when the last import is deleted', async () => {
+    await store.importFile({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
+    await store.delete('snap-1');
+    TestBed.tick();
+
+    await vi.waitFor(() => expect(store.snapshots.value()).toEqual([]));
+    expect(store.latest()).toBeNull();
+  });
+
+  it('clears all imports and resets the config', async () => {
+    await store.importFile({ fileName: 'e.json', content: SPRINT_EXPORT_JSON });
+    await store.saveConfig({
+      ...DEFAULT_HEALTH_CONFIG,
+      approval: { ...DEFAULT_HEALTH_CONFIG.approval, mode: 'label' },
+    });
+
+    await store.clearAll();
+    TestBed.tick();
+
+    await vi.waitFor(() => expect(store.snapshots.value()).toEqual([]));
+    await vi.waitFor(() => expect(store.config.value()).toEqual(DEFAULT_HEALTH_CONFIG));
+    expect(await store.loadReport('snap-1')).toBeUndefined();
   });
 });

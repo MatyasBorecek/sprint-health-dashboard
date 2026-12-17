@@ -3,5 +3,8 @@ export type { AppDb, SprintHealthDb } from './db';
 export { CLOCK, ID_GENERATOR } from './clock';
 export { SnapshotRepository } from './snapshot.repository';
 export { HealthConfigRepository } from './health-config.repository';
+export { AppDataRepository } from './app-data.repository';
 export { SnapshotStore } from './snapshot.store';
-export type { ImportFile, SnapshotReport } from './snapshot.store';
+export type { ImportFile, ImportPreview, SnapshotReport } from './snapshot.store';
+// Import-layer types features need for the preview (features may not import `import/` directly).
+export type { FieldCandidates, FieldMapping, FieldOption } from '../import';
