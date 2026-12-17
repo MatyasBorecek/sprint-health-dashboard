@@ -5,3 +5,4 @@ coverage
 package-lock.json
 public/samples
 src/testing/fixtures/sprint-export.fixture.ts
+.claude/worktrees
