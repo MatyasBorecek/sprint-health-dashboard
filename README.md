@@ -12,6 +12,14 @@ npm start          # http://localhost:4200 — "Load sample data" on the import 
 npm run verify     # architecture guard → lint → tests → build
 ```
 
+Browser tests (contrast, Web Worker, real IndexedDB) run in headless Chromium, which Playwright downloads
+(~100 MB) only when you ask for it ([ADR 0009](docs/adr/0009-browser-tests.md)):
+
+```bash
+npm run test:browser:install   # once: Chromium headless shell from Playwright's CDN
+npm run test:browser
+```
+
 Node ≥ 24 (Angular 21, see [ADR 0006](docs/adr/0006-angular-21.md)).
 
 ## Screens

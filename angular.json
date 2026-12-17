@@ -90,7 +90,17 @@
               "branches": 90,
               "functions": 95,
               "lines": 95
-            }
+            },
+            "exclude": ["src/**/*.browser.spec.ts"]
+          }
+        },
+        "test-browser": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "include": ["src/**/*.browser.spec.ts"],
+            "browsers": ["chromiumHeadless"],
+            "browserViewport": "1280x800",
+            "runnerConfig": "vitest-browser.config.ts"
           }
         },
         "lint": {

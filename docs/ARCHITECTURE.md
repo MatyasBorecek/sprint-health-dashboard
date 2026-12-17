@@ -200,13 +200,14 @@ shell shows in a dismissible `role="alert"` banner at the top of `<main>`.
 | RxJS             | At the edges only: form `valueChanges` → `debounceTime` → `toSignal`; file reading        |
 | Forms            | Reactive forms (typed) for import + rule settings                                         |
 | Tests            | Vitest via `@angular/build:unit-test`; pure code tested without TestBed; `fake-indexeddb` |
+| Browser tests    | Same runner in headless Chromium (Playwright) for `*.browser.spec.ts`, ADR 0009           |
 | Lint             | angular-eslint (+ template a11y rules), Prettier, architecture guard                      |
 
 ADRs with the reasoning: [`docs/adr`](adr).
 
 ## Accessibility
 
-Target: WCAG 2.2 AA. Enforced in three places:
+Target: WCAG 2.2 AA. Enforced in four places:
 
 - **Lint**: angular-eslint template a11y rules.
 - **axe-core in specs**: `expectNoAxeViolations()` in `src/testing/axe.ts` runs WCAG 2.x A/AA and
@@ -221,17 +222,27 @@ Target: WCAG 2.2 AA. Enforced in three places:
     is named "Delete import …");
   - `document-title`, `html-has-lang`, `html-lang-valid`: they would test jsdom's document, not
     `src/index.html` (which has `lang="en"` and a `<title>`; route titles set the rest).
-- **Contrast by hand** for the tokens in `src/styles.scss`. Re-run this when a token changes:
+- **Contrast in a real browser**: `app.contrast.browser.spec.ts` (`npm run test:browser`, ADR 0009) runs
+  axe `color-contrast` and `link-in-text-block` on every screen in Chromium, with the tokens, fonts and layout
+  as shipped. `src/testing/contrast.ts` waits for the fonts, finishes running animations, and fails on
+  violations and on "incomplete" results alike. Two things axe cannot measure are handled there:
+  - the shell backdrop (gradient glow and contour lines): replaced during the check by its lightest area,
+    the glow's peak (`--accent` 6 % over `--bg`), the worst case for light text. The 1.2 px contour lines
+    are left out; on top of the peak they would take the critical badge to about 4.1 on those pixels;
+  - SVG chart text (axe treats `<svg>` as an image): measured by `svgTextContrast()`, the fill (with
+    opacity) against the composited background under the chart.
+- **Token table**, the expected values (WCAG formula) behind that check. Badges are the tone at 12 % over
+  their background:
 
-| Token            | Light on `--bg` / `--surface` | Dark on `--bg` / `--surface` | Needs            |
-| ---------------- | ----------------------------- | ---------------------------- | ---------------- |
-| `--text`         | 15.6 / 16.6                   | 15.3 / 14.1                  | 4.5              |
-| `--text-muted`   | 6.0 / 6.4                     | 7.4 / 6.8                    | 4.5              |
-| `--link`         | 6.3 / 6.7                     | 8.7 / 8.0                    | 4.5              |
-| `--focus`        | 6.3 / 6.7                     | 8.7 / 8.0                    | 3 (focus ring)   |
-| `--sev-ok`       | 4.8 / 5.1                     | 8.2 / 7.6                    | 4.5 (badge text) |
-| `--sev-warning`  | 4.6 / 4.9                     | 8.4 / 7.7                    | 4.5 (badge text) |
-| `--sev-critical` | 5.0 / 5.4                     | 7.5 / 6.9                    | 4.5 (error text) |
+| Token            | On `--bg` / `--surface` / glow peak | As badge on `--surface` / glow peak | Needs            |
+| ---------------- | ----------------------------------- | ----------------------------------- | ---------------- |
+| `--text`         | 17.1 / 15.8 / 15.3                  | —                                   | 4.5              |
+| `--text-muted`   | 8.1 / 7.5 / 7.3                     | 6.2 / 5.9 (muted badge)             | 4.5              |
+| `--accent`       | 17.0 / 15.8 / 15.2                  | —                                   | 4.5 (`--link`)   |
+| `--focus`        | 17.0 / 15.8 / 15.2                  | —                                   | 3 (focus ring)   |
+| `--sev-ok`       | 11.1 / 10.3 / 9.9                   | 8.2 / 7.8                           | 4.5 (badge text) |
+| `--sev-warning`  | 10.7 / 10.0 / 9.6                   | 7.9 / 7.6                           | 4.5 (badge text) |
+| `--sev-critical` | 6.4 / 5.9 / 5.7                     | 5.1 / 4.9                           | 4.5 (badge text) |
 
 `--border` (about 1.4–1.5) is used only on decorative containers (cards, fieldsets, drop zone, chart
 grid). Form controls keep the browser's own borders, so WCAG 1.4.11 does not apply to it. Busy buttons
