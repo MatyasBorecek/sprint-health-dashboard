@@ -8,6 +8,9 @@ import {
 } from '../../testing/fixtures/sprint-export.fixture';
 import { CLOCK, ID_GENERATOR } from './clock';
 import { APP_DB, openAppDb } from './db';
+import { ImportError } from '../import';
+import { PARSER_WORKER, WORKER_THRESHOLD_CHARS } from './jira-parser';
+import { fakeWorkerFactory } from './parser-worker.fake';
 import { SnapshotStore } from './snapshot.store';
 
 describe('SnapshotStore', () => {
@@ -162,5 +165,109 @@ describe('SnapshotStore', () => {
     await vi.waitFor(() => expect(store.snapshots.value()).toEqual([]));
     await vi.waitFor(() => expect(store.config.value()).toEqual(DEFAULT_HEALTH_CONFIG));
     expect(await store.loadReport('snap-1')).toBeUndefined();
+  });
+});
+
+describe('SnapshotStore with a parser worker', () => {
+  const big = {
+    fileName: 'big.json',
+    content: SPRINT_EXPORT_JSON.padEnd(WORKER_THRESHOLD_CHARS + 1, ' '),
+  };
+  let dbName: string;
+
+  function storeWith(factory: () => Worker): SnapshotStore {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_DB, useFactory: () => openAppDb(dbName) },
+        { provide: CLOCK, useValue: () => new Date('2026-12-17T10:00:00.000Z') },
+        { provide: ID_GENERATOR, useValue: () => 'snap-1' },
+        { provide: PARSER_WORKER, useValue: factory },
+      ],
+    });
+    return TestBed.inject(SnapshotStore);
+  }
+
+  beforeEach(() => {
+    dbName = `store-worker-test-${crypto.randomUUID()}`;
+  });
+
+  afterEach(async () => {
+    (await TestBed.inject(APP_DB)).close();
+    await deleteDB(dbName);
+  });
+
+  it('parses a big import in the worker and stores it', async () => {
+    const workers = fakeWorkerFactory();
+    const store = storeWith(workers.factory);
+
+    const snapshot = await store.importFile(big);
+
+    expect(workers.started).toHaveLength(1);
+    expect(snapshot).toMatchObject({ id: 'snap-1', sprintName: 'Sprint 42' });
+    expect((await store.loadReport('snap-1'))?.snapshot.issues).toHaveLength(31);
+  });
+
+  it('rejects a big unusable import with the main-thread message and stores nothing', async () => {
+    const store = storeWith(fakeWorkerFactory().factory);
+    const broken = { fileName: 'big.json', content: '{ not json'.padEnd(big.content.length, ' ') };
+
+    const failure = store.importFile(broken);
+
+    await expect(failure).rejects.toBeInstanceOf(ImportError);
+    await expect(failure).rejects.toThrow('The file is not valid JSON.');
+    expect(await store.loadReport('snap-1')).toBeUndefined();
+  });
+
+  it('still imports a big file on the main thread when the worker crashes', async () => {
+    const crashing = fakeWorkerFactory('crash');
+    const store = storeWith(crashing.factory);
+
+    const snapshot = await store.importFile(big);
+
+    expect(crashing.started).toHaveLength(1);
+    expect(snapshot.issues).toHaveLength(31);
+  });
+
+  it('previews a big file in the worker with its suggested sprint', async () => {
+    const workers = fakeWorkerFactory();
+    const store = storeWith(workers.factory);
+
+    const preview = await store.loadPreview(big);
+
+    expect(workers.started).toHaveLength(1);
+    expect(preview.suggestedSprint).toBe('Sprint 42');
+    expect(preview.issues).toHaveLength(31);
+  });
+
+  it('previews a small file on the main thread with the mapping applied', async () => {
+    const workers = fakeWorkerFactory();
+    const store = storeWith(workers.factory);
+
+    const preview = await store.loadPreview(
+      { fileName: 'e.json', content: SPRINT_EXPORT_JSON },
+      { sprint: ['customfield_99999'] },
+    );
+
+    expect(workers.started).toHaveLength(0);
+    expect(preview.suggestedSprint).toBeNull();
+  });
+
+  it('rejects the preview of an unusable file', async () => {
+    const store = storeWith(fakeWorkerFactory().factory);
+
+    await expect(store.loadPreview({ fileName: 'e.txt', content: 'hello' })).rejects.toThrow(
+      ImportError,
+    );
+  });
+
+  it('lists the field candidates of a big file from the worker', async () => {
+    const workers = fakeWorkerFactory();
+    const store = storeWith(workers.factory);
+
+    const candidates = await store.loadFieldCandidates(big);
+
+    expect(workers.started).toHaveLength(1);
+    expect(candidates.storyPoints.map((o) => o.id)).toEqual(['customfield_10016']);
+    expect(candidates.sprint.map((o) => o.id)).toEqual(['customfield_10020']);
   });
 });
