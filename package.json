@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "check:arch": "node scripts/check-architecture.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
-    "verify": "npm run check:arch && npm run lint && npm run test:ci && npm run build"
+    "verify": "npm run check:arch && npm run lint && npm run test:coverage && npm run build"
   },
   "private": true,
   "packageManager": "npm@11.6.2",
