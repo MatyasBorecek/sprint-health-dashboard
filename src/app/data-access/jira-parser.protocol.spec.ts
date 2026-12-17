@@ -32,6 +32,34 @@ describe('handleParserRequest', () => {
       },
     });
   });
+
+  it('reports an unexpected error as a failure that is not an import error', () => {
+    const file = {
+      fileName: 'e.json',
+      get content(): string {
+        throw new RangeError('Invalid string length');
+      },
+    };
+
+    expect(handleParserRequest({ kind: 'parse', file })).toEqual({
+      ok: false,
+      error: { importError: false, message: 'Invalid string length' },
+    });
+  });
+
+  it('reports a thrown non-Error value by its text instead of throwing', () => {
+    const file = {
+      fileName: 'e.json',
+      get content(): string {
+        throw 'worker ran out of memory';
+      },
+    };
+
+    expect(handleParserRequest({ kind: 'field-candidates', file })).toEqual({
+      ok: false,
+      error: { importError: false, message: 'worker ran out of memory' },
+    });
+  });
 });
 
 describe('toError', () => {

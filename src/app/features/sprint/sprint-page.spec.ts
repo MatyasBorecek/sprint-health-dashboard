@@ -135,6 +135,11 @@ describe('SprintPage', () => {
       expect(causesCard(el).querySelector('summary')?.textContent?.trim()).toBe('2 findings');
     });
 
+    it('names the page after the file when the import has no sprint', async () => {
+      const { el } = await render({ ...snapshotOf(), sprintName: null });
+      expect(el.querySelector('h1')?.textContent?.trim()).toBe('export.json');
+    });
+
     it('shows a not-found state when the import does not exist', async () => {
       const { el } = await render(undefined);
       expect(el.querySelector('h1')?.textContent).toContain('not found');

@@ -23,6 +23,22 @@ class LatePage {
   protected readonly loaded = LatePage.loaded;
 }
 
+/** A page that shows a loading note first and its heading only after that. */
+@Component({
+  template: `@switch (step()) {
+    @case ('loading') {
+      <p>Loading…</p>
+    }
+    @case ('ready') {
+      <h1 tabindex="-1">Stepped page</h1>
+    }
+  }`,
+})
+class SteppedPage {
+  static readonly step = signal<'blank' | 'loading' | 'ready'>('blank');
+  protected readonly step = SteppedPage.step;
+}
+
 async function renderShell(
   latest: { id: string; sprintName?: string; fileName: string } | null = null,
 ) {
@@ -33,6 +49,7 @@ async function renderShell(
         { path: 'b', component: PageB },
         { path: 'import', component: PageA },
         { path: 'late', component: LatePage },
+        { path: 'stepped', component: SteppedPage },
       ]),
       { provide: SnapshotStore, useValue: { latest: signal(latest) } },
     ],
@@ -70,6 +87,34 @@ describe('Shell', () => {
     await fixture.whenStable();
 
     expect(document.activeElement).toBe(el.querySelector('main h1'));
+  });
+
+  it('keeps waiting for the heading while the page renders other content first', async () => {
+    SteppedPage.step.set('blank');
+    const { el, go, fixture } = await renderShell();
+    await go('/stepped');
+
+    SteppedPage.step.set('loading');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('main'));
+
+    SteppedPage.step.set('ready');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('main h1'));
+  });
+
+  it('stops waiting for a late heading once the user navigates to another page', async () => {
+    LatePage.loaded.set(false);
+    const { el, go, fixture } = await renderShell();
+    await go('/late');
+    await go('/b');
+    const input = el.querySelector<HTMLInputElement>('input')!;
+    input.focus();
+
+    LatePage.loaded.set(true);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(input);
   });
 
   it('leaves focus where the user put it before a late heading renders', async () => {

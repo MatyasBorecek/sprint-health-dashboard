@@ -184,6 +184,69 @@ describe('RuleSettings', () => {
     expect(f.status()).toBe('The rules could not be saved. Try again.');
   });
 
+  describe('while a save is still running', () => {
+    async function setupBusy() {
+      const store = aSnapshotStoreStub();
+      let finishSave!: () => void;
+      store.saveConfig.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (finishSave = resolve)),
+      );
+      const f = await setup(store);
+      await f.click('Save rules');
+      return { ...f, finishSave };
+    }
+
+    it('marks both buttons as disabled for assistive tech', async () => {
+      const f = await setupBusy();
+
+      const disabled = Array.from(f.el.querySelectorAll('button')).map((b) =>
+        b.getAttribute('aria-disabled'),
+      );
+      expect(disabled).toEqual(['true', 'true']);
+    });
+
+    it('ignores a second save click', async () => {
+      const f = await setupBusy();
+
+      await f.click('Save rules');
+
+      expect(f.store.saveConfig).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a reset click', async () => {
+      const f = await setupBusy();
+
+      await f.click('Reset to defaults');
+
+      expect(f.store.resetConfig).not.toHaveBeenCalled();
+    });
+
+    it('accepts clicks again once the save has finished', async () => {
+      const f = await setupBusy();
+      f.finishSave();
+      // The save settles a few microtasks later; only then is a re-render scheduled.
+      await new Promise((resolve) => setTimeout(resolve));
+      await f.fixture.whenStable();
+      expect(f.status()).toBe('Rules saved. Reports now use them.');
+
+      await f.click('Reset to defaults');
+
+      expect(f.store.resetConfig).toHaveBeenCalledTimes(1);
+      expect(f.el.querySelector('button[aria-disabled]')).toBeNull();
+    });
+  });
+
+  it('tells the user when resetting fails and keeps the form usable', async () => {
+    const store = aSnapshotStoreStub();
+    store.resetConfig.mockRejectedValueOnce(new Error('blocked'));
+    const f = await setup(store);
+
+    await f.click('Reset to defaults');
+
+    expect(f.status()).toBe('The rules could not be saved. Try again.');
+    expect(f.el.querySelector('button[aria-disabled]')).toBeNull();
+  });
+
   it('shows no report preview when nothing is imported', async () => {
     const f = await setup();
 
