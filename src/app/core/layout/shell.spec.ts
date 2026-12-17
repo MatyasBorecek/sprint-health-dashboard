@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { SnapshotStore } from '../../data-access';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { Shell } from './shell';
 
 @Component({ template: '<h1 tabindex="-1">Page A</h1>' })
@@ -11,14 +12,17 @@ class PageA {}
 @Component({ template: '<h1 tabindex="-1">Page B</h1><input aria-label="Filter" />' })
 class PageB {}
 
-async function renderShell() {
+async function renderShell(
+  latest: { id: string; sprintName?: string; fileName: string } | null = null,
+) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
         { path: 'a', component: PageA },
         { path: 'b', component: PageB },
+        { path: 'import', component: PageA },
       ]),
-      { provide: SnapshotStore, useValue: { latest: signal(null) } },
+      { provide: SnapshotStore, useValue: { latest: signal(latest) } },
     ],
   });
   const fixture = TestBed.createComponent(Shell);
@@ -51,5 +55,20 @@ describe('Shell', () => {
     input.focus();
     await go('/b?q=crash');
     expect(document.activeElement).toBe(input);
+  });
+
+  it('passes the page-level axe rules: skip link, landmarks, one heading', async () => {
+    const { el } = await renderShell({ id: 's1', sprintName: 'Sprint 41', fileName: 'a.json' });
+    expect(el.querySelector('.skip-link')?.getAttribute('href')).toBe('#main');
+    await expectNoAxeViolations(el, { page: true });
+  });
+
+  it('marks the current page link with aria-current', async () => {
+    const { el, go } = await renderShell({ id: 's1', sprintName: 'Sprint 41', fileName: 'a.json' });
+    await go('/import');
+    const current = [...el.querySelectorAll('nav a[aria-current="page"]')].map((a) =>
+      a.textContent?.trim(),
+    );
+    expect(current).toEqual(['Import']);
   });
 });

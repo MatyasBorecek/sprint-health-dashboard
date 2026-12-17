@@ -20,8 +20,18 @@ const NO_LAYOUT_RULES = [
  */
 const PAGE_RULES = ['region', 'landmark-one-main', 'page-has-heading-one', 'bypass'];
 
+/**
+ * Rules about the <html>/<head> of the test document. That is jsdom's document, not src/index.html
+ * (which has lang="en" and a <title>; route titles come from app.routes.ts), so they never apply.
+ */
+const TEST_DOCUMENT_RULES = ['document-title', 'html-has-lang', 'html-lang-valid'];
+
 export interface AxeCheckOptions {
-  /** True when `root` is the whole app (shell included), so page-level rules apply. */
+  /**
+   * True when `root` holds the whole app (shell included): page-level rules apply and axe runs on
+   * the whole document, because it silently skips page-level rules for an element context.
+   * TestBed removes earlier fixtures from the body, so the document holds only this render.
+   */
   readonly page?: boolean;
 }
 
@@ -30,8 +40,8 @@ export async function expectNoAxeViolations(
   root: Element,
   { page = false }: AxeCheckOptions = {},
 ): Promise<void> {
-  const disabled = page ? NO_LAYOUT_RULES : [...NO_LAYOUT_RULES, ...PAGE_RULES];
-  const results = await axe.run(root, {
+  const disabled = [...NO_LAYOUT_RULES, ...TEST_DOCUMENT_RULES, ...(page ? [] : PAGE_RULES)];
+  const results = await axe.run(page ? root.ownerDocument : root, {
     runOnly: {
       type: 'tag',
       values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
