@@ -7,11 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, Routes } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { anIssue } from '../testing/issue.builder';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { SnapshotStore } from './data-access';
+import { buildHealthReport, DEFAULT_HEALTH_CONFIG, ImportSnapshot } from './domain';
+import { SprintPage } from './features/sprint/sprint-page';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,34 +48,57 @@ class FakeScroller {
   }
 }
 
+const PAGES: Routes = [
+  { path: 'a', component: PageA },
+  { path: 'b', component: PageB },
+];
+
+const snapshot: ImportSnapshot = {
+  id: 'snap-1',
+  importedAt: '2026-12-02T10:00:00.000Z',
+  fileName: 'export.json',
+  format: 'jira-json',
+  sprintName: 'Sprint 42',
+  issues: [anIssue({ key: 'SHD-1' }), anIssue({ key: 'SHD-2', type: 'bug', rawType: 'Bug' })],
+  warnings: [],
+};
+
+/** Enough of SnapshotStore for the shell and the sprint page. */
+const storeStub = () => ({
+  latest: signal(null),
+  version: signal(0),
+  loadReport: async () => ({
+    snapshot,
+    report: buildHealthReport(snapshot, DEFAULT_HEALTH_CONFIG),
+  }),
+});
+
 /** Boots the real App with the real app config, so router features run as in the browser. */
-async function bootApp() {
+async function bootApp(pages: Routes = PAGES, start = 'a') {
   const scroller = new FakeScroller();
   TestBed.configureTestingModule({
     providers: [
       ...appConfig.providers,
       { provide: ViewportScroller, useValue: scroller },
-      { provide: SnapshotStore, useValue: { latest: signal(null) } },
+      { provide: SnapshotStore, useValue: storeStub() },
     ],
   });
   const router = TestBed.inject(Router);
-  router.resetConfig([
-    { path: '', pathMatch: 'full', redirectTo: 'a' },
-    { path: 'a', component: PageA },
-    { path: 'b', component: PageB },
-  ]);
+  router.resetConfig([{ path: '', pathMatch: 'full', redirectTo: start }, ...pages]);
   document.body.appendChild(document.createElement('app-root'));
   const appRef = TestBed.inject(ApplicationRef);
   appRef.bootstrap(App);
-  await vi.waitFor(() => expect(router.url).toBe('/a'));
+  await vi.waitFor(() => expect(router.url).toBe(`/${start}`));
   await appRef.whenStable();
   scroller.calls.length = 0;
   const go = async (url: string) => {
     await router.navigateByUrl(url);
     await appRef.whenStable();
   };
-  return { scroller, go, appRef };
+  return { scroller, go, appRef, router };
 }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('appConfig', () => {
   afterEach(() => {
@@ -87,6 +113,26 @@ describe('appConfig', () => {
 
     await vi.waitFor(() => expect(scroller.calls).toEqual(['position 0,0']));
     expect(document.activeElement?.textContent).toBe('Page B');
+  });
+
+  it('keeps the scroll position when a filter only changes the query params', async () => {
+    const { scroller, appRef, router } = await bootApp(
+      [{ path: 'sprints/:snapshotId', component: SprintPage }],
+      'sprints/snap-1',
+    );
+    const search = await vi.waitFor(() => {
+      const field = document.querySelector<HTMLInputElement>('app-root input[type=search]');
+      expect(field).not.toBeNull();
+      return field!;
+    });
+
+    search.value = 'SHD-2';
+    search.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(router.url).toBe('/sprints/snap-1?q=SHD-2'));
+    await appRef.whenStable();
+    await sleep(50); // the router scrolls one timer/frame after NavigationEnd
+
+    expect(scroller.calls).toEqual([]);
   });
 
   it('scrolls to the anchor named by the URL fragment', async () => {
