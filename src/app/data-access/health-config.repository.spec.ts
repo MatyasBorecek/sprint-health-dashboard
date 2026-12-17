@@ -41,6 +41,36 @@ describe('HealthConfigRepository', () => {
     expect(config.rootCause).toEqual(DEFAULT_HEALTH_CONFIG.rootCause);
   });
 
+  it('keeps the default for a field stored as undefined', async () => {
+    const db = await TestBed.inject(APP_DB);
+    const partial = {
+      approval: { mode: 'label', approvedLabels: undefined },
+      rootCause: undefined,
+    } as unknown as HealthConfig;
+    await db.put('settings', partial, HEALTH_CONFIG_KEY);
+
+    const config = await repo.get();
+
+    expect(config.approval.mode).toBe('label');
+    expect(config.approval.approvedLabels).toEqual(DEFAULT_HEALTH_CONFIG.approval.approvedLabels);
+    expect(config.rootCause).toEqual(DEFAULT_HEALTH_CONFIG.rootCause);
+  });
+
+  it('replaces a default list with the stored one instead of merging the arrays', async () => {
+    const db = await TestBed.inject(APP_DB);
+    const partial = { testDebt: { debtLabels: ['only-this'] } } as unknown as HealthConfig;
+    await db.put('settings', partial, HEALTH_CONFIG_KEY);
+
+    expect((await repo.get()).testDebt.debtLabels).toEqual(['only-this']);
+  });
+
+  it('falls back to the defaults when the stored value is not an object', async () => {
+    const db = await TestBed.inject(APP_DB);
+    await db.put('settings', ['garbage'] as unknown as HealthConfig, HEALTH_CONFIG_KEY);
+
+    expect(await repo.get()).toEqual(DEFAULT_HEALTH_CONFIG);
+  });
+
   it('saves and reads back, then resets to defaults', async () => {
     const custom: HealthConfig = {
       ...DEFAULT_HEALTH_CONFIG,

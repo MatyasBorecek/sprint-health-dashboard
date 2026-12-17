@@ -244,6 +244,17 @@ describe('TicketPage', () => {
       expect(el.querySelector('.pager')?.textContent).toContain('not in the filtered issue list');
     });
 
+    it('says so when the ticket is outside the sprint even without a filter', async () => {
+      const elsewhere = anIssue({ key: 'SHD-9', sprints: ['Sprint 41'] });
+      const { el } = await render([...sprint(), elsewhere], '/sprints/snap-1/SHD-9');
+      expect(el.querySelector('h1')?.textContent).toContain('SHD-9');
+      expect(el.querySelector('a[rel=prev], a[rel=next]')).toBeNull();
+      expect(el.querySelector('.pager')?.textContent).toContain(
+        'This ticket is not in the sprint issue list.',
+      );
+      expect(href(el, '.pager > a')).toBe('/sprints/snap-1');
+    });
+
     it('treats invalid filter params as no filter', async () => {
       const { el } = await render(sprint(), '/sprints/snap-1/SHD-2?type=feature&check=nope');
       expect(href(el, 'a[rel=prev]')).toBe('/sprints/snap-1/SHD-1');

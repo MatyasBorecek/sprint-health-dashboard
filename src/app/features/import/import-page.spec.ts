@@ -390,6 +390,18 @@ describe('ImportPage', () => {
     expect(f.button('Save import').disabled).toBe(false);
   });
 
+  it('shows a generic message when the save fails without an error message', async () => {
+    stubSample();
+    const f = await setup();
+    f.store.importFile.mockRejectedValueOnce('quota');
+    await clickSample(f);
+
+    f.button('Save import').click();
+    await f.fixture.whenStable();
+
+    expect(f.el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('The import failed.');
+  });
+
   it('clears a failed save once the field mapping changes', async () => {
     stubSample();
     const f = await setup();

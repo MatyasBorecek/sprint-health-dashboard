@@ -97,6 +97,19 @@ describe('FileDrop', () => {
     expect(f.results).toEqual([{ kind: 'ok', file: { fileName: 'b.csv', content: 'Key\nSHD-1' } }]);
   });
 
+  it('ends the drag state but emits nothing when the drop carries no file', async () => {
+    const f = await setup();
+    f.host.dispatchEvent(dragEvent('dragover'));
+    await f.fixture.whenStable();
+
+    f.host.dispatchEvent(dragEvent('drop', { dataTransfer: { files: [] } }));
+    f.host.dispatchEvent(dragEvent('drop'));
+    await f.fixture.whenStable();
+
+    expect(f.host.classList).not.toContain('is-dragging');
+    expect(f.results).toEqual([]);
+  });
+
   it('keeps the drag state while moving over its own children', async () => {
     const f = await setup();
     f.host.dispatchEvent(dragEvent('dragover'));
