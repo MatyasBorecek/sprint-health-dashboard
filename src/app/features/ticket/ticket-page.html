@@ -8,10 +8,51 @@
     <h1 tabindex="-1">Ticket not found</h1>
     <p>
       {{ key() }} is not in this import.
-      <a [routerLink]="['/sprints', snapshotId()]">Back to the sprint</a>
+      <a [routerLink]="['/sprints', snapshotId()]" [queryParams]="filterParams()"
+        >Back to the sprint</a
+      >
     </p>
   } @else {
-    <p><a [routerLink]="['/sprints', snapshotId()]">&larr; Back to the sprint</a></p>
+    @let pager = adjacent();
+    <nav class="pager" aria-label="Issue list">
+      <a [routerLink]="['/sprints', snapshotId()]" [queryParams]="filterParams()"
+        >&larr; Back to the sprint</a
+      >
+      @if (pager.position === null) {
+        <p class="muted">This ticket is not in the {{ listName() }} issue list.</p>
+      } @else {
+        <ul>
+          <li>
+            @if (pager.previous; as previous) {
+              <a
+                rel="prev"
+                [routerLink]="['/sprints', snapshotId(), previous]"
+                [queryParams]="filterParams()"
+                >Previous <span class="key">{{ previous }}</span></a
+              >
+            } @else {
+              <span class="muted">No previous</span>
+            }
+          </li>
+          <li class="position">
+            {{ pager.position }} of {{ pager.total }}
+            {{ positionNoun() }}
+          </li>
+          <li>
+            @if (pager.next; as next) {
+              <a
+                rel="next"
+                [routerLink]="['/sprints', snapshotId(), next]"
+                [queryParams]="filterParams()"
+                >Next <span class="key">{{ next }}</span></a
+              >
+            } @else {
+              <span class="muted">No next</span>
+            }
+          </li>
+        </ul>
+      }
+    </nav>
     <h1 tabindex="-1">{{ issue.key }} {{ issue.summary }}</h1>
 
     <dl class="fields">
@@ -36,7 +77,11 @@
       @if (issue.parentKey) {
         <dt>Parent</dt>
         <dd>
-          <a [routerLink]="['/sprints', snapshotId(), issue.parentKey]">{{ issue.parentKey }}</a>
+          <a
+            [routerLink]="['/sprints', snapshotId(), issue.parentKey]"
+            [queryParams]="filterParams()"
+            >{{ issue.parentKey }}</a
+          >
         </dd>
       }
     </dl>
@@ -63,7 +108,11 @@
         <ul>
           @for (child of children(); track child.key) {
             <li>
-              <a [routerLink]="['/sprints', snapshotId(), child.key]">{{ child.key }}</a>
+              <a
+                [routerLink]="['/sprints', snapshotId(), child.key]"
+                [queryParams]="filterParams()"
+                >{{ child.key }}</a
+              >
               {{ child.summary }} ({{ child.status }})
             </li>
           }

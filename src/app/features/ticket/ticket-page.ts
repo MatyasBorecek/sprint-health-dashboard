@@ -9,7 +9,19 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SnapshotStore } from '../../data-access/snapshot.store';
+import {
+  adjacentKeys,
+  EMPTY_ISSUE_FILTER,
+  filterIssueRows,
+  HEALTH_CHECKS,
+  issueFilterFromParams,
+  issueFilterToParams,
+  sameIssueFilter,
+  sprintIssueRows,
+} from '../../domain';
 import { SeverityBadge } from '../../shared/ui';
+
+const CHECK_IDS = HEALTH_CHECKS.map((check) => check.id);
 
 @Component({
   selector: 'app-ticket-page',
@@ -21,6 +33,11 @@ import { SeverityBadge } from '../../shared/ui';
 export class TicketPage {
   readonly snapshotId = input.required<string>();
   readonly key = input.required<string>();
+  /** Filter of the sprint list this ticket was opened from (query params, as on the sprint page). */
+  readonly q = input<unknown>();
+  readonly type = input<unknown>();
+  readonly severity = input<unknown>();
+  readonly check = input<unknown>();
 
   private readonly store = inject(SnapshotStore);
 
@@ -44,4 +61,33 @@ export class TicketPage {
         .map((finding) => ({ title: result.title, finding })),
     ),
   );
+
+  private readonly filter = computed(() =>
+    issueFilterFromParams(
+      { q: this.q(), type: this.type(), severity: this.severity(), check: this.check() },
+      CHECK_IDS,
+    ),
+  );
+
+  /** Carried on every link back to the sprint or to another ticket, so the list context survives. */
+  protected readonly filterParams = computed(() => issueFilterToParams(this.filter()));
+  protected readonly isFiltered = computed(
+    () => !sameIssueFilter(this.filter(), EMPTY_ISSUE_FILTER),
+  );
+  protected readonly listName = computed(() => (this.isFiltered() ? 'filtered' : 'sprint'));
+  protected readonly positionNoun = computed(() =>
+    this.isFiltered() ? 'filtered issues' : 'issues',
+  );
+
+  /** Previous/next issue of the sprint table as filtered, in table order. */
+  protected readonly adjacent = computed(() => {
+    const value = this.data.value();
+    const rows = value
+      ? filterIssueRows(sprintIssueRows(value.snapshot, value.report), this.filter())
+      : [];
+    return adjacentKeys(
+      rows.map((row) => row.issue.key),
+      this.key(),
+    );
+  });
 }
