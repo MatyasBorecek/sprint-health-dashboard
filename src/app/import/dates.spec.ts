@@ -22,4 +22,13 @@ describe('parseJiraDate', () => {
     expect(parseJiraDate('31/Feb/26 9:30 AM')).toBeNull();
     expect(parseJiraDate('17/Xyz/26 9:30 AM')).toBeNull();
   });
+
+  it('rejects 12-hour clock times with an hour outside 1–12', () => {
+    expect(parseJiraDate('17/Dec/26 0:30 AM')).toBeNull();
+    expect(parseJiraDate('17/Dec/26 13:30 PM')).toBeNull();
+  });
+
+  it('rejects ISO-looking dates that do not exist', () => {
+    expect(parseJiraDate('2026-13-45T09:00:00Z')).toBeNull();
+  });
 });

@@ -18,6 +18,7 @@ import {
 import { AppDataRepository } from './app-data.repository';
 import { CLOCK, ID_GENERATOR } from './clock';
 import { HealthConfigRepository } from './health-config.repository';
+import { JiraParser, ParseOptions } from './jira-parser';
 import { SnapshotRepository } from './snapshot.repository';
 
 export interface ImportFile {
@@ -48,6 +49,10 @@ export class SnapshotStore {
   private readonly appData = inject(AppDataRepository);
   private readonly clock = inject(CLOCK);
   private readonly newId = inject(ID_GENERATOR);
+  private readonly parser = inject(JiraParser);
+
+  /** Bumped by `clearAll`: an import parsed before the clear must not be saved after it. */
+  private generation = 0;
 
   /** Bumped after every write so list/config resources reload. */
   private readonly revision = signal(0);
@@ -75,7 +80,8 @@ export class SnapshotStore {
 
   /**
    * Parse without saving: the import screen previews this before the user confirms.
-   * Throws `ImportError` on an unusable file.
+   * Throws `ImportError` on an unusable file. Runs on the main thread whatever the file size; prefer
+   * `loadPreview`, which moves big files to a worker.
    */
   preview(file: ImportFile, mapping?: Partial<FieldMapping>): ImportPreview {
     const parsed = parseJiraExport(file, mapping);
@@ -83,23 +89,50 @@ export class SnapshotStore {
   }
 
   /**
+   * `preview`, parsed in a Web Worker for big files. Rejects with `ImportError` on an unusable file,
+   * with an `AbortError` when `options.signal` aborts.
+   */
+  async loadPreview(
+    file: ImportFile,
+    mapping?: Partial<FieldMapping>,
+    options?: ParseOptions,
+  ): Promise<ImportPreview> {
+    const parsed = await this.parser.parse(file, mapping, options);
+    return { ...parsed, suggestedSprint: primarySprint(parsed.issues) };
+  }
+
+  /**
    * Fields of this file that could hold story points / sprints, for the field mapping. Independent
-   * of the mapping, so the import screen computes it once per file. Never throws.
+   * of the mapping, so the import screen computes it once per file. Never throws. Main thread; prefer
+   * `loadFieldCandidates` for big files.
    */
   fieldCandidates(file: ImportFile): FieldCandidates {
     return findFieldCandidates(file);
   }
 
   /**
+   * `fieldCandidates`, scanned in a Web Worker for big files. Never rejects for a bad file; rejects with
+   * an `AbortError` when `options.signal` aborts.
+   */
+  loadFieldCandidates(file: ImportFile, options?: ParseOptions): Promise<FieldCandidates> {
+    return this.parser.fieldCandidates(file, options);
+  }
+
+  /**
    * Parse, store, and return the new snapshot. `sprintName` undefined = the suggested sprint,
-   * null = the whole export. Throws `ImportError` on an unusable file.
+   * null = the whole export. Rejects with `ImportError` on an unusable file. Big files are parsed
+   * in a Web Worker. Rejects, saving nothing, when `clearAll` ran while the file was being parsed.
    */
   async importFile(
     file: ImportFile,
     sprintName?: string | null,
     mapping?: Partial<FieldMapping>,
   ): Promise<ImportSnapshot> {
-    const parsed = parseJiraExport(file, mapping);
+    const generation = this.generation;
+    const parsed = await this.parser.parse(file, mapping);
+    if (generation !== this.generation) {
+      throw new Error('The import was cancelled because all data was cleared.');
+    }
     const snapshot: ImportSnapshot = {
       id: this.newId(),
       importedAt: this.clock().toISOString(),
@@ -149,6 +182,7 @@ export class SnapshotStore {
 
   /** Deletes every import and the saved rule settings. */
   async clearAll(): Promise<void> {
+    this.generation++;
     await this.appData.clearAll();
     this.revision.update((r) => r + 1);
   }

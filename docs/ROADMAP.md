@@ -48,9 +48,9 @@ The walking skeleton (M0) already has a basic version of every screen; the slice
 ## M5 — Quality
 
 - [ ] Component tests for each screen (TestBed, zoneless)
-- [ ] Coverage threshold for `domain/` and `import/` (≥ 90 %)
+- [x] Coverage threshold for `domain/` and `import/` (≥ 90 %)
 - [ ] Lighthouse / axe pass, keyboard-only walkthrough
-- [ ] Parsing in a Web Worker for exports > 2 MB
+- [x] Parsing in a Web Worker for exports > 2 MB
 
 ## Later
 
