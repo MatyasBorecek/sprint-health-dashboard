@@ -36,6 +36,15 @@ describe('StoredImports', () => {
     expect(el.textContent).toContain('No imports yet.');
   });
 
+  it('announces that the stored imports are loading', async () => {
+    const store = aSnapshotStoreStub();
+    store.snapshots.list.set(undefined);
+    const { el } = await setup(store);
+
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Loading imports…');
+    expect(el.textContent).not.toContain('No imports yet.');
+  });
+
   it('says in an alert when the stored imports cannot be loaded', async () => {
     const store = aSnapshotStoreStub();
     store.snapshots.error.set(new Error('blocked'));
