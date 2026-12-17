@@ -30,8 +30,8 @@ export interface TrendGroup {
   readonly charts: readonly TrendChart[];
 }
 
-/** Labels for the fixed metric keys of the registered checks. Keys are `checkId/metric`. */
-const METRIC_LABELS: Readonly<Record<string, string>> = {
+/** Labels for the fixed metric keys of the registered checks. Keys are `checkId/metric`; a spec checks every key a registered check emits is here. */
+export const METRIC_LABELS: Readonly<Record<string, string>> = {
   'unapproved-stories/unapproved': 'Unapproved stories',
   'unapproved-stories/stories': 'Stories',
   'bug-root-causes/missing': 'Bugs without root cause',

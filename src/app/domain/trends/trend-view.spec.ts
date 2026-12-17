@@ -1,6 +1,8 @@
-import { HealthCheck } from '../model';
+import { DEFAULT_HEALTH_CONFIG, HealthCheck } from '../model';
+import { buildHealthReport } from '../health/build-health-report';
 import { TrendPoint, TrendSeries } from './build-trends';
 import {
+  METRIC_LABELS,
   checkTitle,
   filterTrendRange,
   groupTrends,
@@ -45,6 +47,12 @@ describe('trendSnapshots', () => {
   it('returns nothing for no series', () => {
     expect(trendSnapshots([])).toEqual([]);
   });
+
+  it('keeps the series order for imports with the same timestamp', () => {
+    const twin = { ...point('twin', 1), label: 'Twin' };
+    const snapshots = trendSnapshots([series('carry-over', 'total', [twin, A, B])]);
+    expect(snapshots.map((s) => s.snapshotId)).toEqual(['twin', 'a', 'b']);
+  });
 });
 
 describe('isTrendRangeValid', () => {
@@ -61,6 +69,11 @@ describe('isTrendRangeValid', () => {
     expect(isTrendRangeValid(ALL, { from: 'c', to: 'a' })).toBe(false);
   });
 
+  it('accepts any range when there are no snapshots', () => {
+    expect(isTrendRangeValid([], { from: null, to: null })).toBe(true);
+    expect(isTrendRangeValid([], { from: 'a', to: 'b' })).toBe(true);
+  });
+
   it('treats an unknown snapshot id as an open end', () => {
     expect(isTrendRangeValid(ALL, { from: 'gone', to: 'a' })).toBe(true);
     expect(isTrendRangeValid(ALL, { from: 'c', to: 'gone' })).toBe(true);
@@ -69,6 +82,11 @@ describe('isTrendRangeValid', () => {
 
 describe('filterTrendRange', () => {
   const all = [series('carry-over', 'total', [A, B, C])];
+
+  it('returns nothing for no series', () => {
+    expect(filterTrendRange([], { from: null, to: null })).toEqual([]);
+    expect(filterTrendRange([], { from: 'a', to: 'b' })).toEqual([]);
+  });
 
   it('keeps every point for an open range', () => {
     expect(filterTrendRange(all, { from: null, to: null })).toEqual(all);
@@ -126,6 +144,11 @@ describe('humanizeMetricKey', () => {
     expect(humanizeMetricKey('ui')).toBe('Ui');
   });
 
+  it('keeps acronyms and digits readable', () => {
+    expect(humanizeMetricKey('rootCauseURL')).toBe('Root cause url');
+    expect(humanizeMetricKey('p1Bugs')).toBe('P1 bugs');
+  });
+
   it('keeps an empty key empty', () => {
     expect(humanizeMetricKey('')).toBe('');
   });
@@ -140,6 +163,27 @@ describe('metricLabel', () => {
 
   it('labels a configured bug root cause as a root cause', () => {
     expect(metricLabel('bug-root-causes', 'spec')).toBe('Root cause: Spec');
+  });
+
+  it('has a curated label for every fixed metric key the registered checks emit', () => {
+    const config = { ...DEFAULT_HEALTH_CONFIG, rootCause: { labelPrefix: 'rc:', knownCauses: [] } };
+    const report = buildHealthReport(
+      {
+        id: 's',
+        importedAt: '2026-12-01T00:00:00.000Z',
+        fileName: 'export.json',
+        format: 'jira-json',
+        sprintName: null,
+        issues: [],
+        warnings: [],
+      },
+      config,
+    );
+    const keys = report.results.flatMap((r) =>
+      Object.keys(r.metrics).map((m) => `${r.checkId}/${m}`),
+    );
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.filter((key) => METRIC_LABELS[key] === undefined)).toEqual([]);
   });
 
   it('humanizes a metric key it does not know', () => {
