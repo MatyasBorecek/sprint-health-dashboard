@@ -227,6 +227,25 @@ describe('SnapshotStore with a parser worker', () => {
     expect(await store.loadReport('snap-1')).toBeUndefined();
   });
 
+  it('does not store an import that was still parsing when all data was cleared', async () => {
+    const store = storeWith(fakeWorkerFactory().factory);
+
+    const importing = store.importFile(big);
+    await store.clearAll();
+
+    await expect(importing).rejects.toThrow(
+      'The import was cancelled because all data was cleared.',
+    );
+    expect(await store.loadReport('snap-1')).toBeUndefined();
+  });
+
+  it('stores an import started after a clear', async () => {
+    const store = storeWith(fakeWorkerFactory().factory);
+    await store.clearAll();
+
+    expect((await store.importFile(big)).id).toBe('snap-1');
+  });
+
   it('stops the worker when the preview is aborted', async () => {
     const workers = fakeWorkerFactory('silent');
     const store = storeWith(workers.factory);

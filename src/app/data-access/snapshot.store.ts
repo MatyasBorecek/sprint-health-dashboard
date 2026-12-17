@@ -51,6 +51,9 @@ export class SnapshotStore {
   private readonly newId = inject(ID_GENERATOR);
   private readonly parser = inject(JiraParser);
 
+  /** Bumped by `clearAll`: an import parsed before the clear must not be saved after it. */
+  private generation = 0;
+
   /** Bumped after every write so list/config resources reload. */
   private readonly revision = signal(0);
 
@@ -118,14 +121,18 @@ export class SnapshotStore {
   /**
    * Parse, store, and return the new snapshot. `sprintName` undefined = the suggested sprint,
    * null = the whole export. Rejects with `ImportError` on an unusable file. Big files are parsed
-   * in a Web Worker.
+   * in a Web Worker. Rejects, saving nothing, when `clearAll` ran while the file was being parsed.
    */
   async importFile(
     file: ImportFile,
     sprintName?: string | null,
     mapping?: Partial<FieldMapping>,
   ): Promise<ImportSnapshot> {
+    const generation = this.generation;
     const parsed = await this.parser.parse(file, mapping);
+    if (generation !== this.generation) {
+      throw new Error('The import was cancelled because all data was cleared.');
+    }
     const snapshot: ImportSnapshot = {
       id: this.newId(),
       importedAt: this.clock().toISOString(),
@@ -175,6 +182,7 @@ export class SnapshotStore {
 
   /** Deletes every import and the saved rule settings. */
   async clearAll(): Promise<void> {
+    this.generation++;
     await this.appData.clearAll();
     this.revision.update((r) => r + 1);
   }
